@@ -50,6 +50,7 @@ body { max-width: 480px; margin: 0 auto; min-height: 100vh;
   position: sticky; top: var(--safe-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--border); }
 .brand { display: flex; align-items: center; gap: 9px; }
 .brand .wordmark { font-weight: 600; font-size: 17px; letter-spacing: -0.005em; }
+.brand .wordmark, .brand > svg { cursor: pointer; }
 .brand svg { display: block; flex: none; }
 .topbar-right { display: flex; align-items: center; gap: 10px; }
 .iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;

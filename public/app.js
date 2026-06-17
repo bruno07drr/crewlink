@@ -693,6 +693,13 @@ $('notifyBtn').onclick = async () => {
   }
 };
 
+// Tapping the logo / wordmark returns to the home (welcome) screen.
+document.querySelector('.brand').addEventListener('click', (e) => {
+  if (e.target.closest('#backBtn')) return; // the back button has its own action
+  state.savedView = false;
+  show('screen-welcome');
+});
+
 document.querySelectorAll('#modeToggle button').forEach((b) => {
   b.onclick = async () => {
     const mode = b.dataset.mode;
