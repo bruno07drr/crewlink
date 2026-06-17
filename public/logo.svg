@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="CrewLink">
+  <rect width="100" height="100" rx="22" fill="#0B1117"/>
+  <circle cx="50" cy="50" r="44" fill="none" stroke="#AEB7C0" stroke-width="2"/>
+  <circle cx="50" cy="50" r="34" fill="none" stroke="#5A6671" stroke-width="1.4" stroke-dasharray="0.2 4" stroke-linecap="round"/>
+  <!-- diagonal (gray) points -->
+  <g fill="#8A98A6">
+    <polygon points="66.97,33.03 50,43 57,50"/>
+    <polygon points="66.97,66.97 57,50 50,57"/>
+    <polygon points="33.03,66.97 50,57 43,50"/>
+    <polygon points="33.03,33.03 43,50 50,43"/>
+  </g>
+  <!-- cardinal (white) points -->
+  <g fill="#E6ECF1">
+    <polygon points="90,50 54.95,45.05 54.95,54.95"/>
+    <polygon points="50,90 54.95,54.95 45.05,54.95"/>
+    <polygon points="10,50 45.05,54.95 45.05,45.05"/>
+  </g>
+  <!-- north (brass) point -->
+  <polygon points="50,10 45.05,45.05 54.95,45.05" fill="#D9A441"/>
+  <!-- hub -->
+  <circle cx="50" cy="50" r="8.5" fill="#0B1117"/>
+  <circle cx="50" cy="50" r="3.8" fill="#D9A441"/>
+</svg>

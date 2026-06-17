@@ -1,0 +1,352 @@
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync } from 'node:fs';
+import { dirname, isAbsolute, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DB_PATH } from './config.js';
+
+// Resolve the DB path against the project root, not the current working
+// directory — so the bot finds the same database no matter where it's launched.
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const dbPath = isAbsolute(DB_PATH) ? DB_PATH : resolve(ROOT, DB_PATH);
+mkdirSync(dirname(dbPath), { recursive: true });
+
+export const db = new DatabaseSync(dbPath);
+
+db.exec(`
+  PRAGMA journal_mode = WAL;
+
+  CREATE TABLE IF NOT EXISTS users (
+    id          INTEGER PRIMARY KEY,           -- telegram user id
+    username    TEXT,
+    lang        TEXT NOT NULL DEFAULT 'uk',
+    notify      INTEGER NOT NULL DEFAULT 1,     -- 1 = push matching jobs
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS profiles (
+    user_id     INTEGER PRIMARY KEY REFERENCES users(id),
+    ranks       TEXT NOT NULL DEFAULT '[]',     -- JSON array of canonical rank ids
+    vessels     TEXT NOT NULL DEFAULT '[]',     -- JSON array of canonical vessel ids
+    salary_min  INTEGER NOT NULL DEFAULT 0,     -- USD/month, 0 = any
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS vacancies (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    source       TEXT NOT NULL,
+    external_id  TEXT NOT NULL,
+    url          TEXT NOT NULL,
+    title        TEXT NOT NULL,
+    raw_text     TEXT NOT NULL DEFAULT '',
+    ranks        TEXT NOT NULL DEFAULT '[]',    -- JSON array, extracted
+    vessel       TEXT,                          -- canonical vessel id or NULL
+    salary       INTEGER NOT NULL DEFAULT 0,    -- USD/month, 0 = unknown
+    posted_at    TEXT,                          -- ISO date
+    fetched_at   TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(source, external_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_vac_posted ON vacancies(posted_at DESC);
+
+  CREATE TABLE IF NOT EXISTS favorites (
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    vacancy_id  INTEGER NOT NULL REFERENCES vacancies(id),
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (user_id, vacancy_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS sent (
+    user_id     INTEGER NOT NULL,
+    vacancy_id  INTEGER NOT NULL,
+    PRIMARY KEY (user_id, vacancy_id)
+  );
+
+  -- AI-generated CV (structured profile) from the user's free-text story.
+  CREATE TABLE IF NOT EXISTS cv (
+    user_id     INTEGER PRIMARY KEY REFERENCES users(id),
+    name        TEXT NOT NULL DEFAULT '',
+    summary     TEXT NOT NULL DEFAULT '',
+    years       INTEGER NOT NULL DEFAULT 0,
+    english     TEXT NOT NULL DEFAULT '',
+    certificates TEXT NOT NULL DEFAULT '[]',  -- JSON array
+    last_vessels TEXT NOT NULL DEFAULT '[]',  -- JSON array
+    contacts    TEXT NOT NULL DEFAULT '{}',   -- JSON object {email,phone,telegram}
+    shore_summary TEXT NOT NULL DEFAULT '',
+    raw_text    TEXT NOT NULL DEFAULT '',
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- Premium pass purchased with Telegram Stars.
+  CREATE TABLE IF NOT EXISTS entitlements (
+    user_id       INTEGER PRIMARY KEY REFERENCES users(id),
+    premium_until TEXT
+  );
+`);
+
+// Migrations for the "career mode" (sea vs shore). ALTER throws if the column
+// already exists — guard each so it's idempotent on an existing database.
+for (const sql of [
+  "ALTER TABLE profiles ADD COLUMN mode TEXT NOT NULL DEFAULT 'sea'",
+  "ALTER TABLE profiles ADD COLUMN shore_roles TEXT NOT NULL DEFAULT '[]'",
+  "ALTER TABLE vacancies ADD COLUMN kind TEXT NOT NULL DEFAULT 'sea'",
+  "ALTER TABLE vacancies ADD COLUMN shore_roles TEXT NOT NULL DEFAULT '[]'",
+  "ALTER TABLE cv ADD COLUMN shore_summary TEXT NOT NULL DEFAULT ''",
+]) {
+  try {
+    db.exec(sql);
+  } catch {
+    /* column already exists */
+  }
+}
+
+// ---------- users ----------
+const _getUser = db.prepare('SELECT * FROM users WHERE id = ?');
+const _insUser = db.prepare(
+  'INSERT OR IGNORE INTO users (id, username, lang) VALUES (?, ?, ?)'
+);
+const _insProfile = db.prepare('INSERT OR IGNORE INTO profiles (user_id) VALUES (?)');
+
+export function ensureUser(id, username, lang = 'uk') {
+  _insUser.run(id, username || null, lang);
+  _insProfile.run(id);
+  return _getUser.get(id);
+}
+export function getUser(id) {
+  return _getUser.get(id);
+}
+const _setLang = db.prepare('UPDATE users SET lang = ? WHERE id = ?');
+export function setLang(id, lang) {
+  _setLang.run(lang, id);
+}
+const _setNotify = db.prepare('UPDATE users SET notify = ? WHERE id = ?');
+export function setNotify(id, on) {
+  _setNotify.run(on ? 1 : 0, id);
+}
+
+// ---------- profile ----------
+const _getProfile = db.prepare('SELECT * FROM profiles WHERE user_id = ?');
+export function getProfile(id) {
+  const p = _getProfile.get(id) || { ranks: '[]', vessels: '[]', salary_min: 0, mode: 'sea', shore_roles: '[]' };
+  return {
+    ranks: JSON.parse(p.ranks),
+    vessels: JSON.parse(p.vessels),
+    salary_min: p.salary_min,
+    mode: p.mode || 'sea',
+    shore_roles: JSON.parse(p.shore_roles || '[]'),
+  };
+}
+const _setRanks = db.prepare(
+  "UPDATE profiles SET ranks = ?, updated_at = datetime('now') WHERE user_id = ?"
+);
+const _setVessels = db.prepare(
+  "UPDATE profiles SET vessels = ?, updated_at = datetime('now') WHERE user_id = ?"
+);
+const _setSalary = db.prepare(
+  "UPDATE profiles SET salary_min = ?, updated_at = datetime('now') WHERE user_id = ?"
+);
+export function setRanks(id, ranks) {
+  _setRanks.run(JSON.stringify(ranks), id);
+}
+export function setVessels(id, vessels) {
+  _setVessels.run(JSON.stringify(vessels), id);
+}
+export function setSalary(id, salary) {
+  _setSalary.run(salary, id);
+}
+const _setMode = db.prepare("UPDATE profiles SET mode = ?, updated_at = datetime('now') WHERE user_id = ?");
+export function setMode(id, mode) {
+  _setMode.run(mode === 'shore' ? 'shore' : 'sea', id);
+}
+const _setShoreRoles = db.prepare(
+  "UPDATE profiles SET shore_roles = ?, updated_at = datetime('now') WHERE user_id = ?"
+);
+export function setShoreRoles(id, roles) {
+  _setShoreRoles.run(JSON.stringify(roles || []), id);
+}
+
+// ---------- vacancies ----------
+const _insVac = db.prepare(`
+  INSERT INTO vacancies (source, external_id, url, title, raw_text, ranks, vessel, salary, posted_at, kind, shore_roles)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  ON CONFLICT(source, external_id) DO NOTHING
+`);
+const _getVac = db.prepare('SELECT * FROM vacancies WHERE id = ?');
+
+// Returns the inserted vacancy row if it is new, otherwise null.
+export function upsertVacancy(v) {
+  const res = _insVac.run(
+    v.source,
+    v.externalId,
+    v.url,
+    v.title.slice(0, 400),
+    (v.rawText || '').slice(0, 4000),
+    JSON.stringify(v.ranks || []),
+    v.vessel || null,
+    v.salary || 0,
+    v.postedAt || null,
+    v.kind === 'shore' ? 'shore' : 'sea',
+    JSON.stringify(v.shoreRoles || [])
+  );
+  if (res.changes > 0) {
+    return _getVac.get(res.lastInsertRowid);
+  }
+  return null;
+}
+export function getVacancy(id) {
+  return _getVac.get(id);
+}
+
+// Filtered, paginated browse. filter = { ranks:[], vessels:[], salary_min }
+// Rank is the hard filter (it's what you can actually be hired as); vessel type
+// and salary rank the results rather than excluding them.
+export function findVacancies(filter, limit = 5, offset = 0) {
+  const rows = db
+    .prepare('SELECT * FROM vacancies ORDER BY COALESCE(posted_at, fetched_at) DESC LIMIT 500')
+    .all();
+  const matched = rows.filter((r) => matchesRow(r, filter));
+  matched.sort((a, b) => scoreRow(b, filter) - scoreRow(a, filter)); // stable: keeps recency within equal scores
+  return { total: matched.length, items: matched.slice(offset, offset + limit) };
+}
+
+export function matchesRow(row, filter) {
+  const mode = filter.mode || 'sea';
+  if ((row.kind || 'sea') !== mode) return false;
+  if (mode === 'shore') {
+    if (filter.shore_roles?.length) {
+      const sr = JSON.parse(row.shore_roles || '[]');
+      if (!sr.some((r) => filter.shore_roles.includes(r))) return false;
+    }
+    return true;
+  }
+  if (filter.ranks?.length) {
+    const ranks = JSON.parse(row.ranks || '[]');
+    if (!ranks.some((r) => filter.ranks.includes(r))) return false;
+  }
+  return true;
+}
+
+export function scoreRow(row, filter) {
+  let s = 0;
+  const mode = filter.mode || 'sea';
+  if (mode === 'shore') {
+    if (filter.shore_roles?.length) {
+      const sr = JSON.parse(row.shore_roles || '[]');
+      if (sr.some((r) => filter.shore_roles.includes(r))) s += 5;
+    }
+    return s;
+  }
+  if (filter.ranks?.length) {
+    const ranks = JSON.parse(row.ranks || '[]');
+    if (ranks.some((r) => filter.ranks.includes(r))) s += 5;
+  }
+  if (filter.vessels?.length && row.vessel && filter.vessels.includes(row.vessel)) s += 3;
+  if (filter.salary_min && row.salary && row.salary >= filter.salary_min) s += 2;
+  return s;
+}
+
+// ---------- favorites ----------
+const _addFav = db.prepare(
+  'INSERT OR IGNORE INTO favorites (user_id, vacancy_id) VALUES (?, ?)'
+);
+const _delFav = db.prepare('DELETE FROM favorites WHERE user_id = ? AND vacancy_id = ?');
+const _isFav = db.prepare('SELECT 1 FROM favorites WHERE user_id = ? AND vacancy_id = ?');
+const _listFav = db.prepare(`
+  SELECT v.* FROM favorites f JOIN vacancies v ON v.id = f.vacancy_id
+  WHERE f.user_id = ? ORDER BY f.created_at DESC LIMIT 50
+`);
+export function addFavorite(uid, vid) {
+  _addFav.run(uid, vid);
+}
+export function removeFavorite(uid, vid) {
+  _delFav.run(uid, vid);
+}
+export function isFavorite(uid, vid) {
+  return !!_isFav.get(uid, vid);
+}
+export function listFavorites(uid) {
+  return _listFav.all(uid);
+}
+
+// ---------- notifications bookkeeping ----------
+const _markSent = db.prepare('INSERT OR IGNORE INTO sent (user_id, vacancy_id) VALUES (?, ?)');
+const _wasSent = db.prepare('SELECT 1 FROM sent WHERE user_id = ? AND vacancy_id = ?');
+export function markSent(uid, vid) {
+  _markSent.run(uid, vid);
+}
+export function wasSent(uid, vid) {
+  return !!_wasSent.get(uid, vid);
+}
+export function subscribedUsers() {
+  return db.prepare('SELECT * FROM users WHERE notify = 1').all();
+}
+
+// ---------- stats ----------
+export function stats() {
+  const vac = db.prepare('SELECT COUNT(*) AS n FROM vacancies').get().n;
+  const usr = db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
+  const sub = db.prepare('SELECT COUNT(*) AS n FROM users WHERE notify = 1').get().n;
+  const bySource = db
+    .prepare('SELECT source, COUNT(*) AS n FROM vacancies GROUP BY source ORDER BY n DESC')
+    .all();
+  return { vac, usr, sub, bySource };
+}
+
+// ---------- CV ----------
+const _getCv = db.prepare('SELECT * FROM cv WHERE user_id = ?');
+const _upsertCv = db.prepare(`
+  INSERT INTO cv (user_id, name, summary, years, english, certificates, last_vessels, contacts, shore_summary, raw_text, updated_at)
+  VALUES (@user_id, @name, @summary, @years, @english, @certificates, @last_vessels, @contacts, @shore_summary, @raw_text, datetime('now'))
+  ON CONFLICT(user_id) DO UPDATE SET
+    name=@name, summary=@summary, years=@years, english=@english,
+    certificates=@certificates, last_vessels=@last_vessels, contacts=@contacts,
+    shore_summary=@shore_summary, raw_text=@raw_text, updated_at=datetime('now')
+`);
+export function getCv(uid) {
+  const r = _getCv.get(uid);
+  if (!r) return null;
+  return {
+    name: r.name,
+    summary: r.summary,
+    years: r.years,
+    english: r.english,
+    certificates: JSON.parse(r.certificates || '[]'),
+    last_vessels: JSON.parse(r.last_vessels || '[]'),
+    contacts: JSON.parse(r.contacts || '{}'),
+    shore_summary: r.shore_summary || '',
+    raw_text: r.raw_text,
+  };
+}
+export function saveCv(uid, cv) {
+  _upsertCv.run({
+    user_id: uid,
+    name: cv.name || '',
+    summary: cv.summary || '',
+    years: Number(cv.years) || 0,
+    english: cv.english || '',
+    certificates: JSON.stringify(cv.certificates || []),
+    last_vessels: JSON.stringify(cv.last_vessels || []),
+    contacts: JSON.stringify(cv.contacts || {}),
+    shore_summary: cv.shore_summary || '',
+    raw_text: cv.raw_text || '',
+  });
+}
+
+// ---------- entitlements (Stars premium) ----------
+const _getEnt = db.prepare('SELECT premium_until FROM entitlements WHERE user_id = ?');
+const _setEnt = db.prepare(`
+  INSERT INTO entitlements (user_id, premium_until) VALUES (?, ?)
+  ON CONFLICT(user_id) DO UPDATE SET premium_until = excluded.premium_until
+`);
+export function isPremium(uid) {
+  const r = _getEnt.get(uid);
+  return !!(r && r.premium_until && new Date(r.premium_until) > new Date());
+}
+export function premiumUntil(uid) {
+  const r = _getEnt.get(uid);
+  return r ? r.premium_until : null;
+}
+export function grantPremium(uid, days) {
+  const base = isPremium(uid) ? new Date(premiumUntil(uid)) : new Date();
+  base.setDate(base.getDate() + days);
+  _setEnt.run(uid, base.toISOString());
+  return base.toISOString();
+}
