@@ -47,7 +47,7 @@ export const SOURCES = [
   // --- At-sea: RSS feeds ---
   { type: 'rss', name: 'Maritime Union', url: 'https://maritime-union.com/rss/all', kind: 'sea' },
 
-  // --- At-sea: public Telegram vacancy channels (web preview) ---
+  // --- At-sea: public Telegram vacancy channels (web preview, per-post links) ---
   { type: 'telegram', name: '@crewingua', channel: 'crewingua', kind: 'sea' },
   { type: 'telegram', name: '@rekamore_su', channel: 'rekamore_su', kind: 'sea' },
 
@@ -55,7 +55,15 @@ export const SOURCES = [
   { type: 'rss', name: 'Maritime Union — Onshore', url: 'https://maritime-union.com/rss/onshore', kind: 'shore' },
   { type: 'rss', name: 'Maritime Union — Careers', url: 'https://maritime-union.com/rss/careers', kind: 'shore' },
 
-  // --- Built-in samples so the bot always has something to show ---
-  { type: 'seed', name: 'CrewLink samples', kind: 'sea' },
-  { type: 'seed', name: 'CrewLink shore samples', kind: 'shore' },
+  // --- Demo seed: OFF in production (set USE_SEED=1 for offline/dev) so real
+  //     users never see fake sample jobs with placeholder links ---
+  ...(process.env.USE_SEED === '1'
+    ? [
+        { type: 'seed', name: 'CrewLink samples', kind: 'sea' },
+        { type: 'seed', name: 'CrewLink shore samples', kind: 'shore' },
+      ]
+    : []),
 ];
+
+// Don't store or show postings older than this (keeps results actual).
+export const MAX_AGE_DAYS = Number(process.env.MAX_AGE_DAYS || 60);

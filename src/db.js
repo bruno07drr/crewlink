@@ -200,7 +200,9 @@ export function getVacancy(id) {
 // and salary rank the results rather than excluding them.
 export function findVacancies(filter, limit = 5, offset = 0) {
   const rows = db
-    .prepare('SELECT * FROM vacancies ORDER BY COALESCE(posted_at, fetched_at) DESC LIMIT 500')
+    .prepare(
+      "SELECT * FROM vacancies WHERE COALESCE(posted_at, fetched_at) >= datetime('now', '-90 days') ORDER BY COALESCE(posted_at, fetched_at) DESC LIMIT 500"
+    )
     .all();
   const matched = rows.filter((r) => matchesRow(r, filter));
   matched.sort((a, b) => scoreRow(b, filter) - scoreRow(a, filter)); // stable: keeps recency within equal scores

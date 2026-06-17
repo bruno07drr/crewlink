@@ -1,4 +1,4 @@
-import { SOURCES } from '../config.js';
+import { SOURCES, MAX_AGE_DAYS } from '../config.js';
 import { upsertVacancy } from '../db.js';
 import { extractRanks, extractVessel, extractSalary, extractShoreRoles } from '../extract.js';
 import { fetchRss } from './rss.js';
@@ -22,6 +22,11 @@ export async function refreshAll(log = () => {}) {
       let added = 0;
       for (const it of items) {
         if (!it || !it.externalId || !it.url) continue;
+        // Skip stale postings so results stay actual.
+        if (it.postedAt) {
+          const d = new Date(it.postedAt);
+          if (!isNaN(d) && Date.now() - d.getTime() > MAX_AGE_DAYS * 86400000) continue;
+        }
         const text = `${it.title}\n${it.rawText}`;
         const kind = s.kind === 'shore' ? 'shore' : 'sea';
         const ranks = extractRanks(text);
