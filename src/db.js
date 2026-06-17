@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DB_PATH } from './config.js';
+import { rankTier } from './extract.js';
 
 // Resolve the DB path against the project root, not the current working
 // directory — so the bot finds the same database no matter where it's launched.
@@ -90,6 +91,8 @@ for (const sql of [
   "ALTER TABLE vacancies ADD COLUMN kind TEXT NOT NULL DEFAULT 'sea'",
   "ALTER TABLE vacancies ADD COLUMN shore_roles TEXT NOT NULL DEFAULT '[]'",
   "ALTER TABLE cv ADD COLUMN shore_summary TEXT NOT NULL DEFAULT ''",
+  "ALTER TABLE vacancies ADD COLUMN region TEXT",
+  "ALTER TABLE profiles ADD COLUMN regions TEXT NOT NULL DEFAULT '[]'",
 ]) {
   try {
     db.exec(sql);
@@ -125,13 +128,14 @@ export function setNotify(id, on) {
 // ---------- profile ----------
 const _getProfile = db.prepare('SELECT * FROM profiles WHERE user_id = ?');
 export function getProfile(id) {
-  const p = _getProfile.get(id) || { ranks: '[]', vessels: '[]', salary_min: 0, mode: 'sea', shore_roles: '[]' };
+  const p = _getProfile.get(id) || { ranks: '[]', vessels: '[]', salary_min: 0, mode: 'sea', shore_roles: '[]', regions: '[]' };
   return {
     ranks: JSON.parse(p.ranks),
     vessels: JSON.parse(p.vessels),
     salary_min: p.salary_min,
     mode: p.mode || 'sea',
     shore_roles: JSON.parse(p.shore_roles || '[]'),
+    regions: JSON.parse(p.regions || '[]'),
   };
 }
 const _setRanks = db.prepare(
@@ -162,11 +166,17 @@ const _setShoreRoles = db.prepare(
 export function setShoreRoles(id, roles) {
   _setShoreRoles.run(JSON.stringify(roles || []), id);
 }
+const _setRegions = db.prepare(
+  "UPDATE profiles SET regions = ?, updated_at = datetime('now') WHERE user_id = ?"
+);
+export function setRegions(id, regions) {
+  _setRegions.run(JSON.stringify(regions || []), id);
+}
 
 // ---------- vacancies ----------
 const _insVac = db.prepare(`
-  INSERT INTO vacancies (source, external_id, url, title, raw_text, ranks, vessel, salary, posted_at, kind, shore_roles)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  INSERT INTO vacancies (source, external_id, url, title, raw_text, ranks, vessel, salary, posted_at, kind, shore_roles, region)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT(source, external_id) DO NOTHING
 `);
 const _getVac = db.prepare('SELECT * FROM vacancies WHERE id = ?');
@@ -184,7 +194,8 @@ export function upsertVacancy(v) {
     v.salary || 0,
     v.postedAt || null,
     v.kind === 'shore' ? 'shore' : 'sea',
-    JSON.stringify(v.shoreRoles || [])
+    JSON.stringify(v.shoreRoles || []),
+    v.region || null
   );
   if (res.changes > 0) {
     return _getVac.get(res.lastInsertRowid);
@@ -206,7 +217,18 @@ export function findVacancies(filter, limit = 5, offset = 0) {
     .all();
   const matched = rows.filter((r) => matchesRow(r, filter));
   matched.sort((a, b) => scoreRow(b, filter) - scoreRow(a, filter)); // stable: keeps recency within equal scores
-  return { total: matched.length, items: matched.slice(offset, offset + limit) };
+  // Collapse near-duplicate postings (same role/vessel/salary/title) across channels.
+  const seen = new Set();
+  const deduped = [];
+  for (const r of matched) {
+    const ranks = JSON.parse(r.ranks || '[]').sort().join(',');
+    const title = (r.title || '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 40);
+    const key = `${r.kind}|${r.vessel || ''}|${r.salary || 0}|${ranks}|${title}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(r);
+  }
+  return { total: deduped.length, items: deduped.slice(offset, offset + limit) };
 }
 
 export function matchesRow(row, filter) {
@@ -229,18 +251,27 @@ export function matchesRow(row, filter) {
 export function scoreRow(row, filter) {
   let s = 0;
   const mode = filter.mode || 'sea';
+  const regionHit = filter.regions?.length && row.region && filter.regions.includes(row.region);
   if (mode === 'shore') {
     if (filter.shore_roles?.length) {
       const sr = JSON.parse(row.shore_roles || '[]');
       if (sr.some((r) => filter.shore_roles.includes(r))) s += 5;
     }
+    if (regionHit) s += 3;
     return s;
   }
   if (filter.ranks?.length) {
     const ranks = JSON.parse(row.ranks || '[]');
-    if (ranks.some((r) => filter.ranks.includes(r))) s += 5;
+    const matched = ranks.filter((r) => filter.ranks.includes(r));
+    if (matched.length) {
+      s += 5;
+      const userTier = Math.max(...filter.ranks.map(rankTier));
+      const gap = Math.min(...matched.map((r) => Math.abs(rankTier(r) - userTier)));
+      s += Math.max(0, 3 - gap); // same seniority level ranks higher
+    }
   }
   if (filter.vessels?.length && row.vessel && filter.vessels.includes(row.vessel)) s += 3;
+  if (regionHit) s += 3;
   if (filter.salary_min && row.salary && row.salary >= filter.salary_min) s += 2;
   return s;
 }

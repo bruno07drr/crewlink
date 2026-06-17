@@ -50,6 +50,32 @@ export const VESSELS = [
 export const RANK_LABEL = Object.fromEntries(RANKS.map((r) => [r.id, r.label]));
 export const VESSEL_LABEL = Object.fromEntries(VESSELS.map((v) => [v.id, v.label]));
 
+// Seniority tier per rank (1 = junior rating/cadet … 5 = master/chief eng).
+// Used to order matches around the seafarer's own level.
+export const RANK_TIER = {
+  master: 5, chief_engineer: 5,
+  chief_officer: 4, second_engineer: 4,
+  second_officer: 3, third_engineer: 3, eto: 3,
+  third_officer: 2, fourth_engineer: 2, bosun: 2, fitter: 2, pumpman: 2, cook: 2,
+  deck_cadet: 1, engine_cadet: 1, ab: 1, os: 1, oiler: 1, steward: 1,
+};
+export const rankTier = (id) => RANK_TIER[id] || 3;
+
+// Coarse joining region, detected from the posting text (best-effort).
+export const REGIONS = [
+  { id: 'europe',      label: 'Europe',      re: W('europe|european|mediterranean|baltic|north\\s*sea|black\\s*sea|rotterdam|hamburg|antwerp|gibraltar|piraeus|європ|европ|середземн|средиземн|балт|чорн|черн|роттердам|гамбург|одес') },
+  { id: 'asia',        label: 'Asia',        re: W('asia|singapore|shanghai|hong\\s*kong|korea|japan|philippines|manila|china|india|азі[яй]|ази[яй]|сінгапур|сингапур|китай|коре[яй]|япон|філіппін|филиппин|індія|индия') },
+  { id: 'middle_east', label: 'Middle East', re: W('middle\\s*east|persian\\s*gulf|fujairah|jebel\\s*ali|uae|dubai|qatar|saudi|oman|бл[іи]жн|перс|фуджейра|оае|оаэ|дубай|катар') },
+  { id: 'americas',    label: 'Americas',    re: W('usa|united\\s*states|u\\.?s\\.?a|brazil|panama|houston|new\\s*orleans|gulf\\s*of\\s*mexico|америк|сша|бразил|панам|хьюстон') },
+  { id: 'africa',      label: 'Africa',      re: W('africa|nigeria|lagos|egypt|suez|south\\s*africa|африк|нігері|нигери|єгипет|египет|суец|суэц') },
+];
+export const REGION_LABEL = Object.fromEntries(REGIONS.map((r) => [r.id, r.label]));
+export function extractRegion(text) {
+  const t = text || '';
+  const hit = REGIONS.find((r) => r.re.test(t));
+  return hit ? hit.id : null;
+}
+
 export function extractRanks(text) {
   const t = text || '';
   return RANKS.filter((r) => r.re.test(t)).map((r) => r.id);

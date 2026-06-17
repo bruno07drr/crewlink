@@ -217,6 +217,14 @@ button:disabled { opacity: 0.45; }
 
 .empty-note { text-align: center; color: var(--muted); font-size: 14px; line-height: 1.5; padding: 22px 10px; }
 
+.match-actions { display: flex; gap: 8px; margin: 0 0 10px; }
+.pill { background: var(--surface); color: var(--muted); border: 1px solid var(--border); border-radius: 999px;
+  padding: 7px 14px; font-size: 13px; font-weight: 500; cursor: pointer; }
+.pill.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-bdr); }
+.actions .save-btn { flex: 0 0 46px; display: flex; align-items: center; justify-content: center; line-height: 0;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--muted); cursor: pointer; }
+.actions .save-btn.on { color: var(--accent); border-color: var(--accent-bdr); background: var(--accent-soft); }
+
 /* ---------- search the wider web ---------- */
 .websearch { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 6px 0 14px; }
 .ws-head { display: flex; align-items: center; gap: 7px; font-family: 'IBM Plex Mono', monospace; font-size: 10px;

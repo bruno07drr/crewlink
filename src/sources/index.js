@@ -1,6 +1,6 @@
 import { SOURCES, MAX_AGE_DAYS } from '../config.js';
 import { upsertVacancy } from '../db.js';
-import { extractRanks, extractVessel, extractSalary, extractShoreRoles } from '../extract.js';
+import { extractRanks, extractVessel, extractSalary, extractShoreRoles, extractRegion } from '../extract.js';
 import { fetchRss } from './rss.js';
 import { fetchTelegram } from './telegram.js';
 import { fetchSeed } from './seed.js';
@@ -33,6 +33,7 @@ export async function refreshAll(log = () => {}) {
         const vessel = extractVessel(text);
         const salary = extractSalary(text);
         const shoreRoles = kind === 'shore' ? extractShoreRoles(text) : [];
+        const region = extractRegion(text);
         // Sea: skip non-vacancy noise (ads, invite links) with no rank/vessel/salary.
         // Shore: keep all listings (they come from curated onshore feeds).
         if (kind === 'sea' && !ranks.length && !vessel && !salary) continue;
@@ -48,6 +49,7 @@ export async function refreshAll(log = () => {}) {
           postedAt: it.postedAt,
           kind,
           shoreRoles,
+          region,
         });
         if (row) {
           created.push(row);

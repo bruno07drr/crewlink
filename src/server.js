@@ -12,23 +12,30 @@ import {
   setSalary,
   setMode,
   setShoreRoles,
+  setRegions,
   setLang,
+  setNotify,
   getCv,
   saveCv,
   findVacancies,
   getVacancy,
   isPremium,
   premiumUntil,
+  addFavorite,
+  removeFavorite,
+  isFavorite,
+  listFavorites,
   stats,
 } from './db.js';
 import { extractCV, draftApplication, buildDirections, aiEnabled } from './ai.js';
 import { extractContacts, applyDestination } from './contacts.js';
-import { RANKS, VESSELS, SHORE_ROLES, RANK_LABEL, VESSEL_LABEL, SHORE_LABEL } from './extract.js';
+import { RANKS, VESSELS, SHORE_ROLES, REGIONS, RANK_LABEL, VESSEL_LABEL, SHORE_LABEL, REGION_LABEL } from './extract.js';
 
 const CATALOG = {
   ranks: RANKS.map((r) => ({ id: r.id, label: r.label })),
   vessels: VESSELS.map((v) => ({ id: v.id, label: v.label })),
   shoreRoles: SHORE_ROLES.map((r) => ({ id: r.id, label: r.label })),
+  regions: REGIONS.map((r) => ({ id: r.id, label: r.label })),
 };
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -64,6 +71,7 @@ export function createServer(bot) {
       id: req.uid,
       name: req.tgUser.first_name || '',
       lang: u.lang,
+      notify: !!u.notify,
       aiEnabled,
       cv: getCv(req.uid),
       profile: getProfile(req.uid),
@@ -105,6 +113,27 @@ export function createServer(bot) {
     const lang = ['en', 'uk', 'ru'].includes(req.body?.lang) ? req.body.lang : 'en';
     setLang(req.uid, lang);
     res.json({ lang });
+  });
+
+  // Save / unsave a vacancy.
+  app.post('/api/save', (req, res) => {
+    const vid = Number(req.body?.vacancyId);
+    if (!getVacancy(vid)) return res.status(404).json({ error: 'not_found' });
+    if (req.body?.save === false) removeFavorite(req.uid, vid);
+    else addFavorite(req.uid, vid);
+    res.json({ saved: isFavorite(req.uid, vid) });
+  });
+
+  // Saved vacancies.
+  app.get('/api/saved', (req, res) => {
+    res.json({ items: listFavorites(req.uid).map((v) => cardOf(v, req.uid, {})) });
+  });
+
+  // Toggle job alerts (the bot pushes new matching vacancies when on).
+  app.post('/api/notify', (req, res) => {
+    const on = req.body?.on !== false;
+    setNotify(req.uid, on);
+    res.json({ notify: on });
   });
 
   app.get('/api/matches', (req, res) => {
@@ -155,7 +184,27 @@ function persistCv(uid, cv) {
   if (Array.isArray(cv.ranks)) setRanks(uid, cv.ranks);
   if (Array.isArray(cv.vessels)) setVessels(uid, cv.vessels);
   if (Array.isArray(cv.shore_roles)) setShoreRoles(uid, cv.shore_roles);
+  if (Array.isArray(cv.regions)) setRegions(uid, cv.regions);
   if (Number.isFinite(Number(cv.salary_min))) setSalary(uid, Number(cv.salary_min) || 0);
+}
+
+// Build the vacancy card object sent to the Mini App.
+function cardOf(v, uid, { locked = false, profile = null } = {}) {
+  const ranks = JSON.parse(v.ranks || '[]').map((id) => RANK_LABEL[id] || id);
+  const title = v.kind === 'shore' ? v.title : ranks.join(', ') || v.title;
+  return {
+    id: v.id,
+    locked,
+    saved: isFavorite(uid, v.id),
+    title,
+    vessel: v.vessel ? VESSEL_LABEL[v.vessel] || v.vessel : null,
+    region: v.region ? REGION_LABEL[v.region] || v.region : null,
+    salary: v.salary || null,
+    source: v.source,
+    posted: v.posted_at ? String(v.posted_at).slice(0, 10) : null,
+    fit: profile ? fitReason(v, profile) : null,
+    url: locked ? null : v.url,
+  };
 }
 
 function fitReason(v, profile) {
@@ -182,24 +231,7 @@ function computeMatches(uid) {
   const hasCv = !!getCv(uid);
   const roleKnown = profile.mode === 'shore' ? profile.shore_roles.length > 0 : profile.ranks.length > 0;
   const { total, items } = hasCv && !roleKnown ? { total: 0, items: [] } : findVacancies(profile, 60, 0);
-  const out = items.map((v, i) => {
-    const locked = !premium && i >= FREE_MATCHES;
-    const ranks = JSON.parse(v.ranks || '[]').map((id) => RANK_LABEL[id] || id);
-    // Shore postings: show the actual job title. Sea postings: show the ranks
-    // (the post is usually a crew list, so ranks read better than the headline).
-    const title = profile.mode === 'shore' ? v.title : ranks.join(', ') || v.title;
-    return {
-      id: v.id,
-      locked,
-      title,
-      vessel: v.vessel ? VESSEL_LABEL[v.vessel] || v.vessel : null,
-      salary: v.salary || null,
-      source: v.source,
-      posted: v.posted_at ? String(v.posted_at).slice(0, 10) : null,
-      fit: fitReason(v, profile),
-      url: locked ? null : v.url,
-    };
-  });
+  const out = items.map((v, i) => cardOf(v, uid, { locked: !premium && i >= FREE_MATCHES, profile }));
   const result = { total, premium, freeMatches: FREE_MATCHES, mode: profile.mode, items: out };
   if (profile.mode === 'shore') {
     result.directions = buildDirections(profile.shore_roles);

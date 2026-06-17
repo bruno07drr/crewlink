@@ -93,6 +93,8 @@ const I18N = {
     cv_banner: 'Add your profile for tailored matches & one-tap apply.',
     ws_head: 'Search the wider web',
     m_empty: 'No matches in our own feeds right now — try the wider web below.',
+    saved_btn: 'Saved', all_btn: '← All jobs', alerts_on: 'Alerts: on', alerts_off: 'Alerts: off',
+    lbl_regions: 'Preferred regions (optional)', saved_empty: 'No saved jobs yet. Tap the star on a card.',
     pay_hidden: '{n} more job(s) hidden.', pay_price: '{stars} ⭐ / {days} days', pay_unlock: 'Unlock all jobs',
     ap_title: 'Application ready', ap_sub: 'Review the text and send it to the recruiter.',
     btn_copy: 'Copy', btn_send: 'Open & send', btn_close: 'Close',
@@ -141,6 +143,8 @@ const I18N = {
     cv_banner: 'Додай профіль — точний підбір і відгук в один тап.',
     ws_head: 'Шукати ширше в інтернеті',
     m_empty: 'Поки немає збігів у наших джерелах — спробуй пошук в інтернеті нижче.',
+    saved_btn: 'Збережені', all_btn: '← Усі вакансії', alerts_on: 'Сповіщення: вкл', alerts_off: 'Сповіщення: вимк',
+    lbl_regions: 'Бажані регіони (необовʼязково)', saved_empty: 'Поки немає збережених. Тисни зірку на картці.',
     pay_hidden: 'Ще {n} вакансій сховано.', pay_price: '{stars} ⭐ / {days} днів', pay_unlock: 'Відкрити всі вакансії',
     ap_title: 'Заявка готова', ap_sub: 'Перевір текст і надішли рекрутеру.',
     btn_copy: 'Копіювати', btn_send: 'Відкрити і надіслати', btn_close: 'Закрити',
@@ -189,6 +193,8 @@ const I18N = {
     cv_banner: 'Добавь профиль — точный подбор и отклик в один тап.',
     ws_head: 'Искать шире в интернете',
     m_empty: 'Пока нет совпадений в наших источниках — попробуй поиск в интернете ниже.',
+    saved_btn: 'Сохранённые', all_btn: '← Все вакансии', alerts_on: 'Уведомления: вкл', alerts_off: 'Уведомления: выкл',
+    lbl_regions: 'Желаемые регионы (необязательно)', saved_empty: 'Пока нет сохранённых. Жми звезду на карточке.',
     pay_hidden: 'Ещё {n} вакансий скрыто.', pay_price: '{stars} ⭐ / {days} дней', pay_unlock: 'Открыть все вакансии',
     ap_title: 'Заявка готова', ap_sub: 'Проверь текст и отправь рекрутёру.',
     btn_copy: 'Копировать', btn_send: 'Открыть и отправить', btn_close: 'Закрыть',
@@ -213,7 +219,8 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n-ph]').forEach((el) => (el.placeholder = t(el.dataset.i18nPh)));
   document.querySelectorAll('#langSwitch button').forEach((b) => b.classList.toggle('on', b.dataset.lang === state.lang));
   $('aiNote').textContent = state.me ? (state.me.aiEnabled ? t('ai_on') : t('ai_off')) : '';
-  if (state.lastMatches) renderMatches(state.lastMatches); // re-render dynamic strings
+  if (state.me) { setNotifyBtn(); setSavedBtn(state.savedView); }
+  if (state.lastMatches && !state.savedView) renderMatches(state.lastMatches); // re-render dynamic strings
 }
 
 // ---------- api ----------
@@ -316,8 +323,10 @@ function renderCvForm(cv, profile) {
   $('cv-salary').value = (profile && profile.salary_min) || cv.salary_min || 0;
   state.ranks = new Set((profile && profile.ranks) || cv.ranks || []);
   state.vessels = new Set((profile && profile.vessels) || cv.vessels || []);
+  state.regions = new Set((profile && profile.regions) || cv.regions || []);
   renderChips('cv-ranks', state.me.catalog.ranks, state.ranks);
   renderChips('cv-vessels', state.me.catalog.vessels, state.vessels);
+  renderChips('cv-regions', state.me.catalog.regions, state.regions);
 }
 
 async function buildCv() {
@@ -346,6 +355,7 @@ async function saveCv() {
     certificates: $('cv-certs').value.split(',').map((s) => s.trim()).filter(Boolean),
     ranks: [...state.ranks],
     vessels: [...state.vessels],
+    regions: [...state.regions],
     salary_min: Number($('cv-salary').value) || 0,
     contacts: state.me.cv?.contacts || {},
     shore_roles: state.me.cv?.shore_roles || [],
@@ -365,6 +375,8 @@ async function saveCv() {
 
 // ---------- matches ----------
 async function loadMatches() {
+  state.savedView = false;
+  setSavedBtn(false);
   loading(true);
   try {
     const data = await api('/api/matches');
@@ -383,6 +395,10 @@ function setToggle(mode) {
 const ICON_CHART = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 12 L4 8 L7 10 L10 5 L13 6" stroke="var(--accent)" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ICON_LOCK = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="2.5" y="5.5" width="7" height="5" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M4 5.5V3.5A2 2 0 0 1 8 3.5V5.5" stroke="currentColor" stroke-width="1.2"/></svg>';
 const ICON_GLOBE = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="var(--accent)" stroke-width="1.2"/><path d="M1.5 7h11M7 1.5c1.7 1.6 2.5 3.5 2.5 5.5S8.7 10.9 7 12.5C5.3 10.9 4.5 9 4.5 7S5.3 3.1 7 1.5Z" stroke="var(--accent)" stroke-width="1.1"/></svg>';
+const ICON_STAR = (f) =>
+  f
+    ? '<svg width="18" height="18" viewBox="0 0 20 20" fill="var(--accent)"><path d="M10 1.6l2.5 5.1 5.6.8-4.1 4 1 5.6L10 14.5 5 19.1l1-5.6L1.9 9.5l5.6-.8z"/></svg>'
+    : '<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M10 1.6l2.5 5.1 5.6.8-4.1 4 1 5.6L10 14.5 5 19.1l1-5.6L1.9 9.5l5.6-.8z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 
 function renderWebSearch(data) {
   const el = $('webSearch');
@@ -419,12 +435,17 @@ function renderDirections(data) {
 }
 
 function vacancyCard(m) {
-  const vchips = m.vessel ? `<div class="vchips"><span class="vchip">${escapeHtml(m.vessel)}</span></div>` : '';
+  const chips = [];
+  if (m.vessel) chips.push(`<span class="vchip">${escapeHtml(m.vessel)}</span>`);
+  if (m.region) chips.push(`<span class="vchip">${escapeHtml(m.region)}</span>`);
+  const vchips = chips.length ? `<div class="vchips">${chips.join('')}</div>` : '';
   const salary = m.salary ? `<div class="salary">$${m.salary.toLocaleString('en-US')}<small>/ MO</small></div>` : '';
   const why = m.fit ? `<div class="why"><div class="why-eyebrow">${t('why_fits')}</div><p>${escapeHtml(m.fit)}</p></div>` : '';
+  const star = m.locked ? '' : `<button class="save-btn${m.saved ? ' on' : ''}" data-id="${m.id}" aria-label="Save">${ICON_STAR(m.saved)}</button>`;
   const card = document.createElement('div');
   card.className = 'card' + (m.locked ? ' locked' : '');
-  card.innerHTML = `
+  card.innerHTML =
+    `
     <div class="card-body">
       <div class="card-top">
         <div><h3>${escapeHtml(m.title)}</h3>${vchips}</div>
@@ -438,9 +459,62 @@ function vacancyCard(m) {
       <div class="actions">
         <a class="src" href="${m.url || '#'}" target="_blank" rel="noopener">${IC.link}${t('btn_source')}</a>
         <button class="apply" data-id="${m.id}">${IC.send}${t('btn_apply')}</button>
+        ${star}
       </div>
-    </div>` + (m.locked ? `<div class="scrim"><span class="lock-pill">${ICON_LOCK}LOCKED</span></div>` : '');
+    </div>` +
+    (m.locked ? `<div class="scrim"><span class="lock-pill">${ICON_LOCK}LOCKED</span></div>` : '');
   return card;
+}
+
+function bindCardActions(list) {
+  list.querySelectorAll('.card:not(.locked) .apply').forEach((b) => (b.onclick = () => apply(Number(b.dataset.id))));
+  list.querySelectorAll('.save-btn').forEach((b) => (b.onclick = () => toggleSave(b)));
+}
+
+async function toggleSave(btn) {
+  const id = Number(btn.dataset.id);
+  const wantSave = !btn.classList.contains('on');
+  try {
+    const r = await api('/api/save', { method: 'POST', body: { vacancyId: id, save: wantSave } });
+    btn.classList.toggle('on', r.saved);
+    btn.innerHTML = ICON_STAR(r.saved);
+  } catch {
+    toast(t('t_error'));
+  }
+}
+
+function setSavedBtn(active) {
+  const b = $('savedBtn');
+  b.classList.toggle('on', active);
+  b.textContent = active ? t('all_btn') : t('saved_btn');
+}
+function setNotifyBtn() {
+  const on = !!state.me?.notify;
+  const b = $('notifyBtn');
+  b.classList.toggle('on', on);
+  b.textContent = on ? t('alerts_on') : t('alerts_off');
+}
+
+async function loadSaved() {
+  state.savedView = true;
+  setSavedBtn(true);
+  loading(true);
+  try {
+    const { items } = await api('/api/saved');
+    show('screen-matches');
+    $('cvBanner').classList.add('hidden');
+    $('directions').classList.add('hidden');
+    $('webSearch').classList.add('hidden');
+    const pw = $('paywall');
+    if (pw) pw.classList.add('hidden');
+    $('matchMeta').textContent = `${t('saved_btn')}: ${items.length}`;
+    const list = $('matchList');
+    list.innerHTML = items.length ? '' : `<div class="empty-note">${t('saved_empty')}</div>`;
+    for (const m of items) list.appendChild(vacancyCard(m));
+    bindCardActions(list);
+  } finally {
+    loading(false);
+  }
 }
 
 function renderMatches(data) {
@@ -461,7 +535,7 @@ function renderMatches(data) {
     if (m.locked) card.querySelector('.scrim').onclick = pay;
     list.appendChild(card);
   }
-  list.querySelectorAll('.card:not(.locked) .apply').forEach((b) => (b.onclick = () => apply(Number(b.dataset.id))));
+  bindCardActions(list);
 
   const pw = $('paywall') || createPaywall();
   if (hasLocked) {
@@ -605,6 +679,18 @@ $('themeBtn').onclick = () => {
   const next = currentTheme() === 'light' ? 'dark' : 'light';
   localStorage.setItem('cl_theme', next);
   applyTheme(next);
+};
+
+$('savedBtn').onclick = () => (state.savedView ? loadMatches() : loadSaved());
+$('notifyBtn').onclick = async () => {
+  const on = !state.me?.notify;
+  try {
+    await api('/api/notify', { method: 'POST', body: { on } });
+    state.me.notify = on;
+    setNotifyBtn();
+  } catch {
+    toast(t('t_error'));
+  }
 };
 
 document.querySelectorAll('#modeToggle button').forEach((b) => {
