@@ -91,6 +91,7 @@ const I18N = {
     w_build: 'Build my profile',
     w_build_short: 'Build CV',
     cv_banner: 'Add your profile for tailored matches & one-tap apply.',
+    ws_head: 'Search the wider web',
     pay_hidden: '{n} more job(s) hidden.', pay_price: '{stars} ⭐ / {days} days', pay_unlock: 'Unlock all jobs',
     ap_title: 'Application ready', ap_sub: 'Review the text and send it to the recruiter.',
     btn_copy: 'Copy', btn_send: 'Open & send', btn_close: 'Close',
@@ -137,6 +138,7 @@ const I18N = {
     w_build: 'Зібрати профіль',
     w_build_short: 'Зібрати CV',
     cv_banner: 'Додай профіль — точний підбір і відгук в один тап.',
+    ws_head: 'Шукати ширше в інтернеті',
     pay_hidden: 'Ще {n} вакансій сховано.', pay_price: '{stars} ⭐ / {days} днів', pay_unlock: 'Відкрити всі вакансії',
     ap_title: 'Заявка готова', ap_sub: 'Перевір текст і надішли рекрутеру.',
     btn_copy: 'Копіювати', btn_send: 'Відкрити і надіслати', btn_close: 'Закрити',
@@ -183,6 +185,7 @@ const I18N = {
     w_build: 'Собрать профиль',
     w_build_short: 'Собрать CV',
     cv_banner: 'Добавь профиль — точный подбор и отклик в один тап.',
+    ws_head: 'Искать шире в интернете',
     pay_hidden: 'Ещё {n} вакансий скрыто.', pay_price: '{stars} ⭐ / {days} дней', pay_unlock: 'Открыть все вакансии',
     ap_title: 'Заявка готова', ap_sub: 'Проверь текст и отправь рекрутёру.',
     btn_copy: 'Копировать', btn_send: 'Открыть и отправить', btn_close: 'Закрыть',
@@ -376,6 +379,22 @@ function setToggle(mode) {
 
 const ICON_CHART = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 12 L4 8 L7 10 L10 5 L13 6" stroke="var(--accent)" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ICON_LOCK = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="2.5" y="5.5" width="7" height="5" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M4 5.5V3.5A2 2 0 0 1 8 3.5V5.5" stroke="currentColor" stroke-width="1.2"/></svg>';
+const ICON_GLOBE = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="var(--accent)" stroke-width="1.2"/><path d="M1.5 7h11M7 1.5c1.7 1.6 2.5 3.5 2.5 5.5S8.7 10.9 7 12.5C5.3 10.9 4.5 9 4.5 7S5.3 3.1 7 1.5Z" stroke="var(--accent)" stroke-width="1.1"/></svg>';
+
+function renderWebSearch(data) {
+  const el = $('webSearch');
+  if (!data.webSearch || !data.webSearch.length) {
+    el.classList.add('hidden');
+    el.innerHTML = '';
+    return;
+  }
+  el.classList.remove('hidden');
+  el.innerHTML =
+    `<div class="ws-head">${ICON_GLOBE}${t('ws_head')}</div>` +
+    `<div class="ws-links">` +
+    data.webSearch.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${escapeHtml(s.name)}</a>`).join('') +
+    `</div>`;
+}
 
 function renderDirections(data) {
   const d = $('directions');
@@ -425,6 +444,7 @@ function renderMatches(data) {
   setToggle(data.mode || 'sea');
   $('cvBanner').classList.toggle('hidden', !!state.hasCv);
   renderDirections(data);
+  renderWebSearch(data);
   const listLabel = data.mode === 'shore' ? t('list_shore') : t('list_sea');
   const tail = data.premium ? t('premium_tail') : t('free_tail', { n: data.freeMatches });
   $('matchMeta').innerHTML = `<span>${listLabel} · ${data.total} · ${tail}</span><span style="color:var(--faint)">${t('sort_new')}</span>`;

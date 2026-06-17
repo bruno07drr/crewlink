@@ -201,5 +201,25 @@ function computeMatches(uid) {
     result.directions = buildDirections(profile.shore_roles);
     result.shoreSummary = getCv(uid)?.shore_summary || '';
   }
+  result.webSearch = buildWebSearch(profile);
   return result;
+}
+
+// Deep links into the wider web (LinkedIn/Indeed/Google Jobs/Faststream), prefilled
+// by the user's rank/role. Indeed & LinkedIn block scraping, so we send the user
+// there with a ready search instead. Google Jobs also surfaces company career
+// pages and local European portals.
+function buildWebSearch(profile) {
+  const raw =
+    profile.mode === 'shore'
+      ? (profile.shore_roles[0] && SHORE_LABEL[profile.shore_roles[0]]) || 'maritime'
+      : (profile.ranks[0] && RANK_LABEL[profile.ranks[0]]) || 'seafarer';
+  const kw = raw.replace(/\s*[/(].*$/, '').trim();
+  const q = encodeURIComponent(profile.mode === 'shore' ? kw : `${kw} maritime`);
+  return [
+    { name: 'LinkedIn', url: `https://www.linkedin.com/jobs/search/?keywords=${q}` },
+    { name: 'Indeed', url: `https://www.indeed.com/jobs?q=${q}` },
+    { name: 'Google Jobs', url: `https://www.google.com/search?q=${q}%20jobs&ibp=htl;jobs` },
+    { name: 'Faststream', url: 'https://www.faststream.com/jobs' },
+  ];
 }

@@ -215,6 +215,14 @@ button:disabled { opacity: 0.45; }
 .dir-links a { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: var(--text); text-decoration: none;
   background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; }
 
+/* ---------- search the wider web ---------- */
+.websearch { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 6px 0 14px; }
+.ws-head { display: flex; align-items: center; gap: 7px; font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+  font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.ws-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.ws-links a { font-size: 13px; color: var(--text); text-decoration: none; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }
+
 /* ---------- apply bottom sheet ---------- */
 .sheet { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
 .sheet-card { background: var(--surface); width: 100%; max-width: 480px; border-radius: 18px 18px 0 0; border-top: 1px solid var(--border);
