@@ -2,43 +2,49 @@
 // everywhere (industry standard), so they need no translation. Patterns cover
 // English abbreviations plus common RU/UA spellings found in vacancy posts.
 
+// Unicode-aware "word boundary": JS \b is ASCII-only and silently fails on
+// Cyrillic, so \b...\b never matched RU/UA terms. Lookarounds on \p{L}\d fix
+// that while still protecting Latin abbreviations (e.g. "ab" inside "cab").
+const W = (core) => new RegExp(`(?<![\\p{L}\\d])(?:${core})(?![\\p{L}\\d])`, 'iu');
+
 export const RANKS = [
-  { id: 'master',          label: 'Master',             re: /\b(master|captain|кап[іи]тан)\b/i },
-  { id: 'chief_officer',   label: 'Chief Officer',      re: /\b(chief\s*officer|chief\s*mate|c\s*\/?\s*o|ст\.?\s*пом|старпом)\b/i },
-  { id: 'second_officer',  label: '2nd Officer',        re: /\b(2-?nd\s*officer|second\s*officer|2\s*\/?\s*o)\b/i },
-  { id: 'third_officer',   label: '3rd Officer',        re: /\b(3-?rd\s*officer|third\s*officer|3\s*\/?\s*o)\b/i },
-  { id: 'deck_cadet',      label: 'Deck Cadet',         re: /\b(deck\s*cadet)\b/i },
-  { id: 'chief_engineer',  label: 'Chief Engineer',     re: /\b(chief\s*engineer|c\s*\/?\s*e)\b|стармех|старш[а-яёіїє]*\s*механ[а-яёіїє]*/i },
-  { id: 'second_engineer', label: '2nd Engineer',       re: /\b(2-?nd\s*engineer|second\s*engineer|2\s*\/?\s*e)\b/i },
-  { id: 'third_engineer',  label: '3rd Engineer',       re: /\b(3-?rd\s*engineer|third\s*engineer|3\s*\/?\s*e)\b/i },
-  { id: 'fourth_engineer', label: '4th Engineer',       re: /\b(4-?th\s*engineer|fourth\s*engineer|4\s*\/?\s*e)\b/i },
-  { id: 'eto',             label: 'ETO / Electrician',  re: /\b(eto|electro.?technical|electrician|электрик|електрик)\b/i },
-  { id: 'engine_cadet',    label: 'Engine Cadet',       re: /\b(engine\s*cadet)\b/i },
-  { id: 'bosun',           label: 'Bosun',              re: /\b(bosun|boatswain|боцман)\b/i },
-  { id: 'ab',              label: 'AB (Able Seaman)',   re: /\b(ab|able\s*seaman|матрос)\b/i },
-  { id: 'os',              label: 'OS (Ord. Seaman)',   re: /\b(os|ordinary\s*seaman)\b/i },
-  { id: 'fitter',          label: 'Fitter / Welder',    re: /\b(fitter|welder|токар)\b/i },
-  { id: 'oiler',           label: 'Oiler / Motorman',   re: /\b(oiler|motorman|wiper|моторист)\b/i },
-  { id: 'pumpman',         label: 'Pumpman',            re: /\b(pumpman|pump\s*man|помпов)\b/i },
-  { id: 'cook',            label: 'Cook',               re: /\b(cook|кок|кух)\b/i },
-  { id: 'steward',         label: 'Steward / Messman',  re: /\b(steward|messman|стюард)\b/i },
+  { id: 'master',          label: 'Master',             re: W('master|captain|кап[іи]тан[а-яёіїє]*') },
+  { id: 'chief_officer',   label: 'Chief Officer',      re: W('chief\\s*officer|chief\\s*mate|c\\s*/?\\s*o|ст\\.?\\s*пом[а-яёіїє]*|старпом[а-яёіїє]*') },
+  { id: 'second_officer',  label: '2nd Officer',        re: W('2-?nd\\s*officer|second\\s*officer|2\\s*/?\\s*o') },
+  { id: 'third_officer',   label: '3rd Officer',        re: W('3-?rd\\s*officer|third\\s*officer|3\\s*/?\\s*o') },
+  { id: 'deck_cadet',      label: 'Deck Cadet',         re: W('deck\\s*cadet') },
+  { id: 'chief_engineer',  label: 'Chief Engineer',     re: W('chief\\s*engineer|c\\s*/?\\s*e|стармех[а-яёіїє]*|старш[а-яёіїє]*\\s*механ[а-яёіїє]*') },
+  { id: 'second_engineer', label: '2nd Engineer',       re: W('2-?nd\\s*engineer|second\\s*engineer|2\\s*/?\\s*e') },
+  { id: 'third_engineer',  label: '3rd Engineer',       re: W('3-?rd\\s*engineer|third\\s*engineer|3\\s*/?\\s*e') },
+  { id: 'fourth_engineer', label: '4th Engineer',       re: W('4-?th\\s*engineer|fourth\\s*engineer|4\\s*/?\\s*e') },
+  { id: 'eto',             label: 'ETO / Electrician',  re: W('eto|electro.?technical|electrician|электрик[а-яёіїє]*|електрик[а-яёіїє]*') },
+  { id: 'engine_cadet',    label: 'Engine Cadet',       re: W('engine\\s*cadet') },
+  { id: 'bosun',           label: 'Bosun',              re: W('bosun|boatswain|боцман[а-яёіїє]*') },
+  { id: 'ab',              label: 'AB (Able Seaman)',   re: W('ab|able\\s*seaman|deckhand|deck\\s*hand|матрос[а-яёіїє]*|палубн[а-яёіїє]*') },
+  { id: 'os',              label: 'OS (Ord. Seaman)',   re: W('os|ordinary\\s*seaman') },
+  { id: 'fitter',          label: 'Fitter / Welder',    re: W('fitter|welder|токар[а-яёіїє]*') },
+  { id: 'oiler',           label: 'Oiler / Motorman',   re: W('oiler|motorman|wiper|моторист[а-яёіїє]*') },
+  { id: 'pumpman',         label: 'Pumpman',            re: W('pumpman|pump\\s*man|помпов[а-яёіїє]*') },
+  { id: 'cook',            label: 'Cook',               re: W('cook|chef|galley|кок|кух[а-яёіїє]*|повар[а-яёіїє]*|камбуз') },
+  { id: 'steward',         label: 'Steward / Catering', re: W('steward(?:ess)?|messman|catering|стюард[а-яёіїє]*|оф[іи]ц[іи]ант[а-яёіїє]*|waiter|bartender|barman|бармен[а-яёіїє]*') },
 ];
 
 // Ordered most-specific first so generic "tanker" doesn't shadow LNG/chemical.
 export const VESSELS = [
-  { id: 'gas',       label: 'Gas (LNG/LPG)',       re: /\b(lng|lpg|gas\s*carrier|газовоз)\b/i },
-  { id: 'chemical',  label: 'Chemical Tanker',     re: /\b(chemical|chem\.?\s*tanker)\b|х[іи]мовоз/i },
-  { id: 'oil',       label: 'Oil/Product Tanker',  re: /\b(oil\s*tanker|crude|product\s*tanker|нефтеналив)\b/i },
-  { id: 'tanker',    label: 'Tanker',              re: /\b(tanker|танкер)\b/i },
-  { id: 'bulk',      label: 'Bulk Carrier',        re: /\b(bulk|bulker|балкер)\b/i },
-  { id: 'container', label: 'Container',           re: /\b(container|контейнеровоз)\b/i },
-  { id: 'reefer',    label: 'Reefer',              re: /\b(reefer|рефриж)\b/i },
-  { id: 'roro',      label: 'RoRo / Car Carrier',  re: /\b(ro-?ro|pctc|car\s*carrier|автовоз)\b/i },
-  { id: 'passenger', label: 'Passenger / Cruise',  re: /\b(passenger|cruise|ferry|круиз|паром|пассажир)\b/i },
-  { id: 'offshore',  label: 'Offshore (OSV)',      re: /\b(offshore|osv|ahts|psv|platform\s*supply)\b/i },
-  { id: 'gencargo',  label: 'General Cargo / MPP',  re: /\b(general\s*cargo|gen\.?\s*cargo|multi-?purpose|mpp|сухогруз)\b/i },
-  { id: 'tug',       label: 'Tug',                 re: /\b(tug|буксир)\b/i },
-  { id: 'yacht',     label: 'Yacht',               re: /\b(yacht|яхта)\b/i },
+  { id: 'gas',       label: 'Gas (LNG/LPG)',       re: W('lng|lpg|gas\\s*carrier|газовоз[а-яёіїє]*') },
+  { id: 'chemical',  label: 'Chemical Tanker',     re: W('chemical|chem\\.?\\s*tanker|х[іи]мовоз[а-яёіїє]*') },
+  { id: 'oil',       label: 'Oil/Product Tanker',  re: W('oil\\s*tanker|crude|product\\s*tanker|нефтеналив[а-яёіїє]*') },
+  { id: 'tanker',    label: 'Tanker',              re: W('tanker|танкер[а-яёіїє]*') },
+  { id: 'bulk',      label: 'Bulk Carrier',        re: W('bulk|bulker|балкер[а-яёіїє]*') },
+  { id: 'container', label: 'Container',           re: W('container|контейнеровоз[а-яёіїє]*') },
+  { id: 'reefer',    label: 'Reefer',              re: W('reefer|рефриж[а-яёіїє]*') },
+  { id: 'roro',      label: 'RoRo / Car Carrier',  re: W('ro-?ro|pctc|car\\s*carrier|автовоз[а-яёіїє]*') },
+  { id: 'passenger', label: 'Passenger / Cruise',  re: W('passenger|cruise|ferry|круиз[а-яёіїє]*|паром[а-яёіїє]*|пас+ажир[а-яёіїє]*') },
+  { id: 'offshore',  label: 'Offshore (OSV)',      re: W('offshore|osv|ahts|psv|platform\\s*supply') },
+  { id: 'fishing',   label: 'Fishing / Trawler',   re: W('fishing|trawler|seiner|fish\\s*carrier|краболов[а-яёіїє]*|р[иы]болов[а-яёіїє]*|траулер[а-яёіїє]*|сейнер[а-яёіїє]*') },
+  { id: 'gencargo',  label: 'General Cargo / MPP',  re: W('general\\s*cargo|gen\\.?\\s*cargo|multi-?purpose|mpp|сухогруз[а-яёіїє]*') },
+  { id: 'tug',       label: 'Tug',                 re: W('tug|буксир[а-яёіїє]*') },
+  { id: 'yacht',     label: 'Yacht',               re: W('yacht|яхт[а-яёіїє]*') },
 ];
 
 export const RANK_LABEL = Object.fromEntries(RANKS.map((r) => [r.id, r.label]));

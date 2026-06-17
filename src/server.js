@@ -177,7 +177,11 @@ function fitReason(v, profile) {
 function computeMatches(uid) {
   const profile = getProfile(uid);
   const premium = isPremium(uid);
-  const { total, items } = findVacancies(profile, 60, 0);
+  // If the user built a profile but we couldn't pin a maritime role, show 0
+  // (+ the wider-web search) instead of dumping unrelated senior vacancies.
+  const hasCv = !!getCv(uid);
+  const roleKnown = profile.mode === 'shore' ? profile.shore_roles.length > 0 : profile.ranks.length > 0;
+  const { total, items } = hasCv && !roleKnown ? { total: 0, items: [] } : findVacancies(profile, 60, 0);
   const out = items.map((v, i) => {
     const locked = !premium && i >= FREE_MATCHES;
     const ranks = JSON.parse(v.ranks || '[]').map((id) => RANK_LABEL[id] || id);

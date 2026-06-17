@@ -215,6 +215,8 @@ button:disabled { opacity: 0.45; }
 .dir-links a { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: var(--text); text-decoration: none;
   background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; }
 
+.empty-note { text-align: center; color: var(--muted); font-size: 14px; line-height: 1.5; padding: 22px 10px; }
+
 /* ---------- search the wider web ---------- */
 .websearch { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 6px 0 14px; }
 .ws-head { display: flex; align-items: center; gap: 7px; font-family: 'IBM Plex Mono', monospace; font-size: 10px;

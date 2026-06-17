@@ -92,6 +92,7 @@ const I18N = {
     w_build_short: 'Build CV',
     cv_banner: 'Add your profile for tailored matches & one-tap apply.',
     ws_head: 'Search the wider web',
+    m_empty: 'No matches in our own feeds right now — try the wider web below.',
     pay_hidden: '{n} more job(s) hidden.', pay_price: '{stars} ⭐ / {days} days', pay_unlock: 'Unlock all jobs',
     ap_title: 'Application ready', ap_sub: 'Review the text and send it to the recruiter.',
     btn_copy: 'Copy', btn_send: 'Open & send', btn_close: 'Close',
@@ -139,6 +140,7 @@ const I18N = {
     w_build_short: 'Зібрати CV',
     cv_banner: 'Додай профіль — точний підбір і відгук в один тап.',
     ws_head: 'Шукати ширше в інтернеті',
+    m_empty: 'Поки немає збігів у наших джерелах — спробуй пошук в інтернеті нижче.',
     pay_hidden: 'Ще {n} вакансій сховано.', pay_price: '{stars} ⭐ / {days} днів', pay_unlock: 'Відкрити всі вакансії',
     ap_title: 'Заявка готова', ap_sub: 'Перевір текст і надішли рекрутеру.',
     btn_copy: 'Копіювати', btn_send: 'Відкрити і надіслати', btn_close: 'Закрити',
@@ -186,6 +188,7 @@ const I18N = {
     w_build_short: 'Собрать CV',
     cv_banner: 'Добавь профиль — точный подбор и отклик в один тап.',
     ws_head: 'Искать шире в интернете',
+    m_empty: 'Пока нет совпадений в наших источниках — попробуй поиск в интернете ниже.',
     pay_hidden: 'Ещё {n} вакансий скрыто.', pay_price: '{stars} ⭐ / {days} дней', pay_unlock: 'Открыть все вакансии',
     ap_title: 'Заявка готова', ap_sub: 'Проверь текст и отправь рекрутёру.',
     btn_copy: 'Копировать', btn_send: 'Открыть и отправить', btn_close: 'Закрыть',
@@ -450,6 +453,7 @@ function renderMatches(data) {
   $('matchMeta').innerHTML = `<span>${listLabel} · ${data.total} · ${tail}</span><span style="color:var(--faint)">${t('sort_new')}</span>`;
   const list = $('matchList');
   list.innerHTML = '';
+  if (!data.items.length) list.innerHTML = `<div class="empty-note">${t('m_empty')}</div>`;
   let hasLocked = false;
   for (const m of data.items) {
     if (m.locked) hasLocked = true;
