@@ -303,21 +303,27 @@ function computeMatches(uid) {
 // there with a ready search instead. Google Jobs also surfaces company career
 // pages and local European portals.
 function buildWebSearch(profile) {
-  // Prefer an explicit role/rank; otherwise fall back to the top derived target.
+  // Never dead-end: the wider-web panel always reflects the person's real
+  // background. Even when we have no internal vacancy (e.g. a bartender with no
+  // maritime shore role), point them at relevant real openings, never "maritime".
   const topTarget = (arr) => (arr && arr.length ? arr.slice().sort((a, b) => b.weight - a.weight)[0].id : null);
   const shoreKw = profile.shore_roles[0] || topTarget(profile.shoreTargets);
   const seaKw = profile.ranks[0] || topTarget(profile.seaTargets);
-  const raw =
-    profile.mode === 'shore'
-      ? (shoreKw && SHORE_LABEL[shoreKw]) || 'maritime'
-      : (seaKw && RANK_LABEL[seaKw]) || 'seafarer';
-  const kw = raw.replace(/\s*[/(].*$/, '').trim();
-  // Catering/bar crew → point at cruise & passenger-ship hiring, where these
-  // roles actually live (our cargo-heavy feeds carry few of them).
-  const cruise = profile.mode === 'sea' && (seaKw === 'steward' || seaKw === 'cook');
-  const q = encodeURIComponent(
-    profile.mode === 'shore' ? kw : cruise ? `${kw} cruise ship` : `${kw} maritime`
-  );
+  const clean = (id, map) => (id && map[id] ? map[id].replace(/\s*[/(].*$/, '').trim() : '');
+  let q;
+  if (profile.mode === 'shore') {
+    if (shoreKw) {
+      q = encodeURIComponent(clean(shoreKw, SHORE_LABEL));
+    } else {
+      // No maritime shore role — search the person's actual trade in a port.
+      const kw = clean(seaKw, RANK_LABEL) || 'maritime';
+      q = encodeURIComponent(`${kw} port`);
+    }
+  } else {
+    const kw = clean(seaKw, RANK_LABEL) || 'seafarer';
+    const cruise = seaKw === 'steward' || seaKw === 'cook'; // bar/catering → cruise
+    q = encodeURIComponent(cruise ? `${kw} cruise ship` : `${kw} maritime`);
+  }
   return [
     { name: 'LinkedIn', url: `https://www.linkedin.com/jobs/search/?keywords=${q}` },
     { name: 'Indeed', url: `https://www.indeed.com/jobs?q=${q}` },
