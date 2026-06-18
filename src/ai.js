@@ -170,7 +170,8 @@ export async function extractCV(text, name = '', lang = 'en') {
     'Map ranks and vessel types to the provided canonical id lists only. ' +
     'For ranks, include only positions the person has actually held or is clearly qualified for — never add adjacent or junior ranks they did not mention. ' +
     'Also infer shore_roles: onshore jobs this person could realistically move into given their sea experience (even if they did not ask), from the shore id list. ' +
-    'Extract first_name, last_name, nationality, and country of residence if stated; leave empty if not. ' +
+    'Extract first_name, last_name, nationality, and country of residence ONLY if explicitly stated; leave empty otherwise. ' +
+    'Never infer nationality or country from the language the text is written in. ' +
     'Be faithful to the text; do not invent certificates or experience. ' +
     `Write the summary and shore_summary in ${langName}.`;
   const allowed =
@@ -213,7 +214,9 @@ export async function draftApplication(cv, vacancy, lang = 'en') {
       system:
         `Write a concise, professional job application message from a seafarer to a crewing recruiter, in ${langName}. ` +
         '4-6 sentences. Mention the position, the seafarer\'s relevant rank/experience and readiness. ' +
-        'Polite, direct, no markdown, ready to send as-is. Always end with the applicant\'s full name, nationality, and contact details so the recruiter can reply.',
+        'Polite, direct, no markdown, ready to send as-is. End with the applicant\'s full name and the contact details provided. ' +
+        'Use ONLY the applicant details given below. NEVER infer or guess nationality or country of residence — not from the language of this message, not from the phone number, not from the name. ' +
+        'Include nationality or residence only if they are explicitly provided below; if absent, omit them entirely (do not write a placeholder, do not invent one).',
       messages: [
         {
           role: 'user',
@@ -221,7 +224,8 @@ export async function draftApplication(cv, vacancy, lang = 'en') {
             `Vacancy: ${ranks || vacancy.title}${vessel ? ' on ' + vessel : ''}` +
             `${vacancy.salary ? ', ~$' + vacancy.salary + '/mo' : ''}.\n` +
             `Applicant: ${cv.name || 'Seafarer'}, ${cv.years || '?'} yrs experience. ` +
-            `Nationality: ${cv.nationality || 'n/a'}. Residence: ${cv.country || 'n/a'}. ` +
+            (cv.nationality ? `Nationality: ${cv.nationality}. ` : '') +
+            (cv.country ? `Country of residence: ${cv.country}. ` : '') +
             `Ranks: ${(cv.ranks || []).map((id) => RANK_LABEL[id] || id).join(', ') || 'n/a'}. ` +
             `Summary: ${cv.summary || ''}. ` +
             `Certificates: ${(cv.certificates || []).join(', ') || 'n/a'}. ` +
