@@ -3,11 +3,17 @@ import { BOT_TOKEN, PUBLIC_URL } from './config.js';
 import { bot } from './bot.js';
 import { createServer } from './server.js';
 import { runRefresh, startScheduler } from './scheduler.js';
+import { reclassifyKinds } from './db.js';
 
 // Fill vacancies and start the Mini App web server (always — the web UI is
 // useful on its own and testable without a bot token).
 console.log('Filling vacancies on startup…');
 await runRefresh(null, (m) => console.log('[startup]', m));
+
+// Re-tag stored vacancies by content (sea vs shore) so older feed-tagged rows
+// stop leaking onboard contracts into the shore list.
+const reclassified = reclassifyKinds();
+if (reclassified) console.log(`[startup] reclassified ${reclassified} vacancies by content`);
 
 const hasToken = !!BOT_TOKEN;
 const server = createServer(hasToken ? bot : null);

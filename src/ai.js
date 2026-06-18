@@ -4,6 +4,7 @@ import {
   RANKS, VESSELS, SHORE_ROLES,
   RANK_LABEL, VESSEL_LABEL, SHORE_LABEL,
   extractRanks, extractVessel, extractVessels, extractSalary, extractShoreRoles,
+  deriveShoreTargets,
 } from './extract.js';
 import { extractContacts } from './contacts.js';
 
@@ -175,16 +176,18 @@ function heuristicCV(text, name, lang = 'en') {
   const em = t.match(/english[^.]*?(fluent|good|intermediate|advanced|marlins?\s*\d+|basic)/i);
   if (em) english = em[1];
   const ranks = extractRanks(t);
-  const shoreRoles = suggestShoreRoles(ranks, t);
+  const vessels = extractVessels(t);
+  const years = yearsM ? Number(yearsM[1]) : 0;
+  const shoreRoles = suggestShoreRoles(ranks, t, vessels, years);
   return {
     name: name || '',
     summary: t.replace(/\s+/g, ' ').trim().slice(0, 240),
-    years: yearsM ? Number(yearsM[1]) : 0,
+    years,
     english,
     certificates: [...new Set(certs)],
     last_vessels: [],
     ranks,
-    vessels: extractVessels(t),
+    vessels,
     shore_roles: shoreRoles,
     shore_summary: shoreRoles.length ? shoreSummaryText(lang, shoreRoles) : '',
     salary_min: extractSalary(t),
@@ -203,14 +206,12 @@ function shoreSummaryText(lang, ids) {
   return tpl[lang] || tpl.en;
 }
 
-// Map sailing ranks to plausible shore roles (used when no API key is set).
-function suggestShoreRoles(ranks, text) {
+// Map sailing ranks to plausible shore roles via the shared transition matrix
+// (used when no API key is set, and merged with the AI result otherwise).
+// Honours the seniority gate, so a junior rating won't get senior shore roles.
+function suggestShoreRoles(ranks, text, vessels = [], years = 0) {
   const set = new Set(extractShoreRoles(text)); // anything explicitly mentioned
-  const eng = ranks.some((r) => /engineer|eto|fitter|oiler|pumpman/.test(r));
-  const deck = ranks.some((r) => /master|officer|bosun|ab|os|cadet/.test(r));
-  if (eng) ['superintendent', 'port_engineer', 'shore_technician', 'qhse'].forEach((x) => set.add(x));
-  if (deck) ['superintendent', 'surveyor', 'port_agent', 'crewing_manager'].forEach((x) => set.add(x));
-  ['crewing_manager', 'instructor'].forEach((x) => set.add(x));
+  for (const role of deriveShoreTargets({ ranks, vessels, years }).keys()) set.add(role);
   return [...set];
 }
 

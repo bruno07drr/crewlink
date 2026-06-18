@@ -119,6 +119,156 @@ export function extractShoreRoles(text) {
   return SHORE_ROLES.filter((r) => r.re.test(t)).map((r) => r.id);
 }
 
+// ───────────────────────── Career-transition matrices ─────────────────────────
+// Research-backed (Seaplify / Martide / Marine Insight 2026). Two directions:
+//   SEA → SHORE: a seafarer's rank → realistic shore roles they can move into.
+//   SHORE → SEA: a shore role → the sea ranks it implies (CoC-aware: roles
+//                without a Certificate-of-Competency basis map to nothing).
+//
+// Weights: primary transition = 2, secondary (possible) = 1. Vessel experience
+// adds +1 but only to roles already derived from rank (so a tanker AB doesn't
+// suddenly "qualify" as a surveyor). Explicit choices/CV roles get weight 3 in
+// the server before these are merged in.
+
+// Shore roles that realistically need a senior officer/engineer (or real sea
+// time). Gated below so a junior rating never matches Superintendent/DPA jobs.
+export const SENIOR_SHORE = new Set([
+  'superintendent', 'port_engineer', 'fleet_manager', 'qhse',
+  'surveyor', 'port_agent', 'shipbroker', 'marine_insurance', 'naval_architect',
+]);
+
+const SEA_TO_SHORE = {
+  master:          { primary: ['superintendent', 'surveyor', 'port_agent', 'qhse'], secondary: ['fleet_manager', 'crewing_manager', 'instructor', 'shipbroker', 'marine_insurance'] },
+  chief_officer:   { primary: ['superintendent', 'surveyor', 'port_agent', 'qhse'], secondary: ['fleet_manager', 'crewing_manager', 'instructor', 'port_operations'] },
+  second_officer:  { primary: ['crewing_manager', 'port_operations', 'surveyor'],   secondary: ['logistics', 'instructor'] },
+  third_officer:   { primary: ['crewing_manager', 'port_operations'],               secondary: ['logistics', 'surveyor'] },
+  deck_cadet:      { primary: ['port_operations', 'logistics'],                      secondary: ['crewing_manager'] },
+  chief_engineer:  { primary: ['superintendent', 'port_engineer', 'fleet_manager', 'qhse'], secondary: ['surveyor', 'shore_technician', 'instructor'] },
+  second_engineer: { primary: ['port_engineer', 'superintendent', 'shore_technician'], secondary: ['qhse', 'fleet_manager'] },
+  third_engineer:  { primary: ['shore_technician', 'port_engineer'],                 secondary: ['qhse', 'surveyor'] },
+  fourth_engineer: { primary: ['shore_technician'],                                  secondary: ['port_engineer'] },
+  eto:             { primary: ['shore_technician'],                                  secondary: ['surveyor', 'port_engineer'] },
+  engine_cadet:    { primary: ['shore_technician'],                                  secondary: [] },
+  bosun:           { primary: ['port_operations', 'crewing_manager'],                secondary: ['surveyor'] },
+  ab:              { primary: ['port_operations', 'logistics'],                      secondary: ['crewing_manager'] },
+  os:              { primary: ['port_operations', 'logistics'],                      secondary: [] },
+  fitter:          { primary: ['shore_technician'],                                  secondary: ['port_engineer'] },
+  oiler:           { primary: ['shore_technician'],                                  secondary: [] },
+  pumpman:         { primary: ['port_operations', 'shore_technician'],               secondary: [] },
+  cook:            { primary: [],                                                    secondary: [] }, // no maritime shore path → web-search only
+  steward:         { primary: [],                                                    secondary: ['crewing_manager'] },
+};
+
+// Vessel experience nudges certain shore roles (added only to existing targets).
+const VESSEL_SHORE_BOOST = {
+  gas: ['surveyor', 'port_operations', 'marine_insurance'],
+  chemical: ['surveyor', 'port_operations', 'marine_insurance'],
+  oil: ['surveyor', 'port_operations', 'marine_insurance'],
+  tanker: ['surveyor', 'port_operations', 'marine_insurance'],
+  offshore: ['shore_technician', 'surveyor'],
+  passenger: ['crewing_manager'],
+  container: ['port_operations', 'surveyor', 'logistics'],
+  bulk: ['port_operations', 'surveyor', 'logistics'],
+  gencargo: ['port_operations', 'logistics'],
+  reefer: ['port_operations', 'logistics'],
+  roro: ['port_operations', 'logistics'],
+  fishing: ['port_operations'],
+  tug: ['port_operations'],
+  yacht: ['crewing_manager'],
+};
+
+// Reverse map: a shore role → sea ranks it can return to. Only roles that imply
+// a Certificate of Competency (held by ex-officers/ratings) get a sea path;
+// pure-office roles (logistics, insurance, broker, naval architect) map to none
+// — you'd need a cadetship, which we don't fabricate.
+const SHORE_TO_SEA = {
+  superintendent:  ['chief_engineer', 'master'],
+  port_engineer:   ['chief_engineer', 'second_engineer'],
+  surveyor:        ['master', 'chief_engineer'],
+  fleet_manager:   ['master', 'chief_engineer'],
+  qhse:            ['master', 'chief_officer', 'chief_engineer'],
+  port_agent:      ['master', 'chief_officer'],
+  crewing_manager: ['second_officer', 'third_officer'],
+  instructor:      ['master', 'chief_engineer'],
+  shore_technician: ['fitter', 'oiler', 'eto'],
+  port_operations: ['bosun', 'ab'],
+  logistics:       [],
+  marine_insurance: [],
+  shipbroker:      [],
+  naval_architect: [],
+};
+
+// SEA → SHORE: given a seafarer's profile, return Map(shoreRoleId → weight).
+// Senior shore roles are gated unless the user is a senior officer/engineer
+// (rank tier ≥ 4) or has ≥ 5 years at sea.
+export function deriveShoreTargets({ ranks = [], vessels = [], years = 0 } = {}) {
+  const map = new Map();
+  const userTier = ranks.length ? Math.max(...ranks.map(rankTier)) : 0;
+  const senior = userTier >= 4 || years >= 5;
+  const add = (role, w) => {
+    if (SENIOR_SHORE.has(role) && !senior) return; // seniority gate
+    if ((map.get(role) || 0) < w) map.set(role, w);
+  };
+  for (const r of ranks) {
+    const m = SEA_TO_SHORE[r];
+    if (!m) continue;
+    for (const role of m.primary) add(role, 2);
+    for (const role of m.secondary) add(role, 1);
+  }
+  // Vessel boost only strengthens roles already on the list.
+  for (const v of vessels) {
+    for (const role of VESSEL_SHORE_BOOST[v] || []) {
+      if (map.has(role)) map.set(role, map.get(role) + 1);
+    }
+  }
+  return map;
+}
+
+// SHORE → SEA: given shore roles, return Map(seaRankId → weight).
+export function deriveSeaTargets({ shoreRoles = [] } = {}) {
+  const map = new Map();
+  for (const sr of shoreRoles) {
+    for (const rank of SHORE_TO_SEA[sr] || []) {
+      if ((map.get(rank) || 0) < 2) map.set(rank, 2);
+    }
+  }
+  return map;
+}
+
+// Which of the user's sea ranks led to a given shore role (for "Master → …").
+export function shoreFromRank(role, ranks = []) {
+  return ranks.find((r) => {
+    const m = SEA_TO_SHORE[r];
+    return m && (m.primary.includes(role) || m.secondary.includes(role));
+  }) || null;
+}
+// Which shore role led to a given sea rank (reverse, for "… → AB").
+export function seaFromShore(rank, shoreRoles = []) {
+  return shoreRoles.find((sr) => (SHORE_TO_SEA[sr] || []).includes(rank)) || null;
+}
+
+// ───────────────────────── Content-based sea/shore classifier ─────────────────
+// A vacancy's kind must follow its CONTENT, not the feed it came from — a
+// "careers" feed still carries plenty of onboard contracts. Onboard signals win
+// (join/sign-on/contract months/rotation); office signals + shore-role keywords
+// mark a true shore job. Falls back to the source hint when ambiguous.
+const SEA_SIGNAL = /(?:on\s*board|onboard|sign[\s-]*on|joining\b|join\s+(?:the\s+)?(?:vessel|ship|crew)|crew\s*change|\b\d{1,2}\s*(?:\+\/-\s*\d\s*)?months?\s*(?:contract|on\s*board|on\/off|rotation)|\brotation\b|embark|sea\s*time|joining\s*date)/i;
+const SHORE_SIGNAL = /(?:shore[\s-]*based|office[\s-]*based|based\s+in\b|head\s*office|\bashore\b|monday\s*to\s*friday|9\s*to\s*5|permanent\s+(?:shore|office|position|role)|relocation\s+package|hybrid\b|fully\s+remote)/i;
+
+export function classifyKind(text, fallback = 'sea') {
+  const t = text || '';
+  const seaHit = SEA_SIGNAL.test(t);
+  const shoreRoles = extractShoreRoles(t);
+  const shoreHit = SHORE_SIGNAL.test(t);
+  const hasRankVessel = extractRanks(t).length > 0 || !!extractVessel(t);
+  // A clear onboard-contract posting is a sea job, whatever feed it came from.
+  if (seaHit && hasRankVessel && shoreRoles.length === 0) return 'sea';
+  // An office/shore-role posting with no onboard signal is a shore job.
+  if (shoreRoles.length > 0 && !seaHit) return 'shore';
+  if (shoreHit && !seaHit) return 'shore';
+  return fallback;
+}
+
 export function extractSalary(text) {
   const t = text || '';
   let max = 0;

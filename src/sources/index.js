@@ -1,6 +1,6 @@
 import { SOURCES, MAX_AGE_DAYS } from '../config.js';
 import { upsertVacancy } from '../db.js';
-import { extractRanks, extractVessel, extractSalary, extractShoreRoles, extractRegion } from '../extract.js';
+import { extractRanks, extractVessel, extractSalary, extractShoreRoles, extractRegion, classifyKind } from '../extract.js';
 import { fetchRss } from './rss.js';
 import { fetchTelegram } from './telegram.js';
 import { fetchSeed } from './seed.js';
@@ -28,7 +28,9 @@ export async function refreshAll(log = () => {}) {
           if (!isNaN(d) && Date.now() - d.getTime() > MAX_AGE_DAYS * 86400000) continue;
         }
         const text = `${it.title}\n${it.rawText}`;
-        const kind = s.kind === 'shore' ? 'shore' : 'sea';
+        // Classify by content, not by feed: onboard contracts in a "careers"
+        // feed are still sea jobs, and office roles anywhere are shore.
+        const kind = classifyKind(text, s.kind === 'shore' ? 'shore' : 'sea');
         const ranks = extractRanks(text);
         const vessel = extractVessel(text);
         const salary = extractSalary(text);

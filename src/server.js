@@ -29,7 +29,11 @@ import {
 } from './db.js';
 import { extractCV, draftApplication, buildDirections, aiEnabled } from './ai.js';
 import { extractContacts, applyDestination } from './contacts.js';
-import { RANKS, VESSELS, SHORE_ROLES, REGIONS, RANK_LABEL, VESSEL_LABEL, SHORE_LABEL, REGION_LABEL } from './extract.js';
+import {
+  RANKS, VESSELS, SHORE_ROLES, REGIONS,
+  RANK_LABEL, VESSEL_LABEL, SHORE_LABEL, REGION_LABEL,
+  deriveShoreTargets, deriveSeaTargets, shoreFromRank, seaFromShore,
+} from './extract.js';
 
 const CATALOG = {
   ranks: RANKS.map((r) => ({ id: r.id, label: r.label })),
@@ -207,37 +211,84 @@ function cardOf(v, uid, { locked = false, profile = null } = {}) {
   };
 }
 
+// Spell out *why* a vacancy fits — as a career transition when the match comes
+// from the matrix ("Master → Marine Superintendent" / "Marine Surveyor → AB").
 function fitReason(v, profile) {
   if (profile.mode === 'shore') {
     const sr = JSON.parse(v.shore_roles || '[]');
-    const hit = sr.find((id) => profile.shore_roles.includes(id));
-    return hit ? SHORE_LABEL[hit] || hit : null;
+    const targets = profile.shoreTargets || [];
+    const hit = sr.find((id) => targets.some((t) => t.id === id)) || sr.find((id) => profile.shore_roles.includes(id));
+    if (!hit) return null;
+    const label = SHORE_LABEL[hit] || hit;
+    if (profile.shore_roles.includes(hit)) return label; // role the user already targets
+    const fromRank = shoreFromRank(hit, profile.ranks);
+    return fromRank ? `${RANK_LABEL[fromRank] || fromRank} → ${label}` : label;
   }
   const ranks = JSON.parse(v.ranks || '[]');
-  const r = ranks.find((id) => profile.ranks.includes(id));
-  const bits = [];
-  if (r) bits.push(RANK_LABEL[r] || r);
-  if (v.vessel && profile.vessels.includes(v.vessel)) bits.push(VESSEL_LABEL[v.vessel] || v.vessel);
-  if (bits.length) return bits.join(' · ');
+  // Direct rank match (normal seafarer).
+  const direct = ranks.find((id) => profile.ranks.includes(id));
+  if (direct) {
+    const bits = [RANK_LABEL[direct] || direct];
+    if (v.vessel && profile.vessels.includes(v.vessel)) bits.push(VESSEL_LABEL[v.vessel] || v.vessel);
+    return bits.join(' · ');
+  }
+  // Shore→sea transition (user came from a shore role).
+  const targets = profile.seaTargets || [];
+  const viaRank = ranks.find((id) => targets.some((t) => t.id === id));
+  if (viaRank) {
+    const fromShore = seaFromShore(viaRank, profile.shore_roles);
+    const label = RANK_LABEL[viaRank] || viaRank;
+    return fromShore ? `${SHORE_LABEL[fromShore] || fromShore} → ${label}` : label;
+  }
   if (v.salary && profile.salary_min && v.salary >= profile.salary_min) return 'pay ≥ your target';
   return null;
 }
 
+const targetsToArr = (map) => [...map.entries()].map(([id, weight]) => ({ id, weight }));
+
 function computeMatches(uid) {
   const profile = getProfile(uid);
+  const cv = getCv(uid);
+  const years = cv?.years || 0;
   const premium = isPremium(uid);
-  // If the user built a profile but we couldn't pin a maritime role, show 0
-  // (+ the wider-web search) instead of dumping unrelated senior vacancies.
-  const hasCv = !!getCv(uid);
-  const roleKnown = profile.mode === 'shore' ? profile.shore_roles.length > 0 : profile.ranks.length > 0;
-  const { total, items } = hasCv && !roleKnown ? { total: 0, items: [] } : findVacancies(profile, 60, 0);
-  const out = items.map((v, i) => cardOf(v, uid, { locked: !premium && i >= FREE_MATCHES, profile }));
+
+  // Build bidirectional target sets and merge them onto the filter:
+  //   SHORE targets = explicit shore roles (w3) + roles derived from sea ranks.
+  //   SEA targets   = explicit sea ranks (w3) + ranks derived from shore roles.
+  const shoreT = new Map();
+  for (const r of profile.shore_roles) shoreT.set(r, 3);
+  for (const [r, w] of deriveShoreTargets({ ranks: profile.ranks, vessels: profile.vessels, years })) {
+    if ((shoreT.get(r) || 0) < w) shoreT.set(r, w);
+  }
+  const seaT = new Map();
+  for (const r of profile.ranks) seaT.set(r, 3);
+  for (const [r, w] of deriveSeaTargets({ shoreRoles: profile.shore_roles })) {
+    if ((seaT.get(r) || 0) < w) seaT.set(r, w);
+  }
+  const filter = { ...profile, shoreTargets: targetsToArr(shoreT), seaTargets: targetsToArr(seaT) };
+
+  const hasCv = !!cv;
+  // Decide whether we have enough to match, or should show 0 + the wider web.
+  //  • shore mode needs a transition basis — never dump "all shore" blindly.
+  //  • sea mode with no profile at all = open browse of the latest sea jobs.
+  //  • sea mode with a CV but no pinnable rank = 0 (don't show unrelated jobs).
+  let total = 0;
+  let items = [];
+  if (profile.mode === 'shore') {
+    if (shoreT.size > 0) ({ total, items } = findVacancies(filter, 60, 0));
+  } else if (seaT.size > 0 || !hasCv) {
+    ({ total, items } = findVacancies(filter, 60, 0));
+  }
+
+  const out = items.map((v, i) => cardOf(v, uid, { locked: !premium && i >= FREE_MATCHES, profile: filter }));
   const result = { total, premium, freeMatches: FREE_MATCHES, mode: profile.mode, items: out };
   if (profile.mode === 'shore') {
-    result.directions = buildDirections(profile.shore_roles);
-    result.shoreSummary = getCv(uid)?.shore_summary || '';
+    // Directions = derived shore targets, strongest transition first.
+    const ids = targetsToArr(shoreT).sort((a, b) => b.weight - a.weight).map((t) => t.id);
+    result.directions = buildDirections(ids);
+    result.shoreSummary = cv?.shore_summary || '';
   }
-  result.webSearch = buildWebSearch(profile);
+  result.webSearch = buildWebSearch(filter);
   return result;
 }
 
@@ -246,10 +297,14 @@ function computeMatches(uid) {
 // there with a ready search instead. Google Jobs also surfaces company career
 // pages and local European portals.
 function buildWebSearch(profile) {
+  // Prefer an explicit role/rank; otherwise fall back to the top derived target.
+  const topTarget = (arr) => (arr && arr.length ? arr.slice().sort((a, b) => b.weight - a.weight)[0].id : null);
+  const shoreKw = profile.shore_roles[0] || topTarget(profile.shoreTargets);
+  const seaKw = profile.ranks[0] || topTarget(profile.seaTargets);
   const raw =
     profile.mode === 'shore'
-      ? (profile.shore_roles[0] && SHORE_LABEL[profile.shore_roles[0]]) || 'maritime'
-      : (profile.ranks[0] && RANK_LABEL[profile.ranks[0]]) || 'seafarer';
+      ? (shoreKw && SHORE_LABEL[shoreKw]) || 'maritime'
+      : (seaKw && RANK_LABEL[seaKw]) || 'seafarer';
   const kw = raw.replace(/\s*[/(].*$/, '').trim();
   const q = encodeURIComponent(profile.mode === 'shore' ? kw : `${kw} maritime`);
   return [

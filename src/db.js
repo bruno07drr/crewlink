@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DB_PATH } from './config.js';
-import { rankTier } from './extract.js';
+import { rankTier, classifyKind, extractShoreRoles } from './extract.js';
 
 // Resolve the DB path against the project root, not the current working
 // directory — so the bot finds the same database no matter where it's launched.
@@ -231,15 +231,31 @@ export function findVacancies(filter, limit = 5, offset = 0) {
   return { total: deduped.length, items: deduped.slice(offset, offset + limit) };
 }
 
+// filter.shoreTargets / filter.seaTargets are [{ id, weight }] built by the
+// server from the transition matrices (explicit choices = weight 3, primary
+// transition = 2, secondary = 1). When present they drive matching; the legacy
+// flat ranks/shore_roles lists are the fallback.
+const inTargets = (id, targets) => targets.some((t) => t.id === id);
+
 export function matchesRow(row, filter) {
   const mode = filter.mode || 'sea';
   if ((row.kind || 'sea') !== mode) return false;
   if (mode === 'shore') {
+    const targets = filter.shoreTargets;
+    if (targets?.length) {
+      const sr = JSON.parse(row.shore_roles || '[]');
+      return sr.some((r) => inTargets(r, targets));
+    }
     if (filter.shore_roles?.length) {
       const sr = JSON.parse(row.shore_roles || '[]');
       if (!sr.some((r) => filter.shore_roles.includes(r))) return false;
     }
     return true;
+  }
+  const targets = filter.seaTargets;
+  if (targets?.length) {
+    const ranks = JSON.parse(row.ranks || '[]');
+    return ranks.some((r) => inTargets(r, targets));
   }
   if (filter.ranks?.length) {
     const ranks = JSON.parse(row.ranks || '[]');
@@ -253,27 +269,67 @@ export function scoreRow(row, filter) {
   const mode = filter.mode || 'sea';
   const regionHit = filter.regions?.length && row.region && filter.regions.includes(row.region);
   if (mode === 'shore') {
-    if (filter.shore_roles?.length) {
-      const sr = JSON.parse(row.shore_roles || '[]');
-      if (sr.some((r) => filter.shore_roles.includes(r))) s += 5;
-    }
+    const targets = filter.shoreTargets || [];
+    const sr = JSON.parse(row.shore_roles || '[]');
+    let best = 0;
+    for (const t of targets) if (sr.includes(t.id)) best = Math.max(best, t.weight);
+    s += best * 2; // stronger transitions (and explicit choices) rank higher
     if (regionHit) s += 3;
+    // No salary scoring on shore: shore pay is structurally lower than sea pay,
+    // so a sea salary target must not filter or rank shore jobs.
     return s;
   }
-  if (filter.ranks?.length) {
+  const targets = filter.seaTargets;
+  if (targets?.length) {
+    const ranks = JSON.parse(row.ranks || '[]');
+    let best = 0;
+    for (const t of targets) if (ranks.includes(t.id)) best = Math.max(best, t.weight);
+    if (best) {
+      s += best * 2;
+      // Seniority proximity bonus, anchored on the user's own (explicit) ranks.
+      if (filter.ranks?.length) {
+        const userTier = Math.max(...filter.ranks.map(rankTier));
+        const matched = ranks.filter((r) => filter.ranks.includes(r));
+        if (matched.length) {
+          const gap = Math.min(...matched.map((r) => Math.abs(rankTier(r) - userTier)));
+          s += Math.max(0, 3 - gap);
+        }
+      }
+    }
+  } else if (filter.ranks?.length) {
     const ranks = JSON.parse(row.ranks || '[]');
     const matched = ranks.filter((r) => filter.ranks.includes(r));
     if (matched.length) {
       s += 5;
       const userTier = Math.max(...filter.ranks.map(rankTier));
       const gap = Math.min(...matched.map((r) => Math.abs(rankTier(r) - userTier)));
-      s += Math.max(0, 3 - gap); // same seniority level ranks higher
+      s += Math.max(0, 3 - gap);
     }
   }
   if (filter.vessels?.length && row.vessel && filter.vessels.includes(row.vessel)) s += 3;
   if (regionHit) s += 3;
   if (filter.salary_min && row.salary && row.salary >= filter.salary_min) s += 2;
   return s;
+}
+
+// One-time content reclassification of stored rows: older rows were tagged
+// sea/shore by feed only, so onboard contracts leaked into shore. Re-run the
+// content classifier and refresh shore_roles to match. Cheap; safe to run on
+// every boot (idempotent — only writes when something actually changes).
+const _allVacForReclass = db.prepare('SELECT id, title, raw_text, kind, shore_roles FROM vacancies');
+const _updKind = db.prepare('UPDATE vacancies SET kind = ?, shore_roles = ? WHERE id = ?');
+export function reclassifyKinds() {
+  let changed = 0;
+  for (const r of _allVacForReclass.all()) {
+    const text = `${r.title}\n${r.raw_text}`;
+    const kind = classifyKind(text, r.kind || 'sea');
+    const shoreRoles = JSON.stringify(kind === 'shore' ? extractShoreRoles(text) : []);
+    if (kind !== r.kind || shoreRoles !== (r.shore_roles || '[]')) {
+      _updKind.run(kind, shoreRoles, r.id);
+      changed++;
+    }
+  }
+  return changed;
 }
 
 // ---------- favorites ----------
