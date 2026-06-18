@@ -267,6 +267,11 @@ button:disabled { opacity: 0.45; }
 .pill { background: var(--surface); color: var(--muted); border: 1px solid var(--border); border-radius: 999px;
   padding: 7px 14px; font-size: 13px; font-weight: 500; cursor: pointer; }
 .pill.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-bdr); }
+.sort-sel { margin-left: auto; height: auto; width: auto; padding: 7px 26px 7px 12px; font-size: 12px;
+  color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+  -webkit-appearance: none; appearance: none; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238a94a3' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; }
 .actions .save-btn { flex: 0 0 46px; display: flex; align-items: center; justify-content: center; line-height: 0;
   background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--muted); cursor: pointer; }
 .actions .save-btn.on { color: var(--accent); border-color: var(--accent-bdr); background: var(--accent-soft); }

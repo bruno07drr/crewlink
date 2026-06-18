@@ -43,7 +43,7 @@ applyTheme(currentTheme());
 
 const initData = tg?.initData || '';
 const $ = (id) => document.getElementById(id);
-const state = { me: null, lang: 'en', mode: 'sea', ranks: new Set(), vessels: new Set(), destination: null, lastMatches: null };
+const state = { me: null, lang: 'en', mode: 'sea', sort: 'best', ranks: new Set(), vessels: new Set(), destination: null, lastMatches: null };
 
 // Custom line icons (no emoji) — currentColor so they adapt to button/theme.
 const IC = {
@@ -96,7 +96,7 @@ const I18N = {
     terms_open: 'Read the Terms', t_consent: 'Please accept the Terms to continue',
     pass_eyebrow: '★ CrewLink Pass',
     pass_sub: 'Unlock all matches and get new vacancies daily.',
-    sort_new: 'Sort · New',
+    sort_new: 'Sort · New', sort_best: 'Best match', sort_newest: 'Newest', sort_pay: 'Top pay',
     days_short: 'days',
     w_title: 'Your next job — at sea or ashore',
     w_sub: 'Maritime vacancies from many sources, matched to you. Browse free — or build your CV for tailored matches and one-tap apply.',
@@ -164,7 +164,7 @@ const I18N = {
     terms_open: 'Читати умови', t_consent: 'Прийми умови, щоб продовжити',
     pass_eyebrow: '★ CrewLink Pass',
     pass_sub: 'Відкрий усі збіги та отримуй нові вакансії щодня.',
-    sort_new: 'Сорт. · Нові',
+    sort_new: 'Сорт. · Нові', sort_best: 'Найкращі', sort_newest: 'Найновіші', sort_pay: 'За зарплатою',
     days_short: 'днів',
     w_title: 'Твоя наступна робота — у морі чи на березі',
     w_sub: 'Морські вакансії з багатьох джерел, підібрані під тебе. Дивись безкоштовно — або збери CV для точного підбору та відгуку в один тап.',
@@ -232,7 +232,7 @@ const I18N = {
     terms_open: 'Читать условия', t_consent: 'Прими условия, чтобы продолжить',
     pass_eyebrow: '★ CrewLink Pass',
     pass_sub: 'Открой все совпадения и получай новые вакансии каждый день.',
-    sort_new: 'Сорт. · Новые',
+    sort_new: 'Сорт. · Новые', sort_best: 'Лучшие', sort_newest: 'Новые', sort_pay: 'По зарплате',
     days_short: 'дней',
     w_title: 'Твоя следующая работа — в море или на берегу',
     w_sub: 'Морские вакансии из многих источников, подобранные под тебя. Смотри бесплатно — или собери CV для точного подбора и отклика в один тап.',
@@ -273,8 +273,18 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n-ph]').forEach((el) => (el.placeholder = t(el.dataset.i18nPh)));
   document.querySelectorAll('#langSwitch button').forEach((b) => b.classList.toggle('on', b.dataset.lang === state.lang));
   $('aiNote').textContent = state.me ? (state.me.aiEnabled ? t('ai_on') : t('ai_off')) : '';
+  renderSortOptions();
   if (state.me) { setNotifyBtn(); setSavedBtn(state.savedView); }
   if (state.lastMatches && !state.savedView) renderMatches(state.lastMatches); // re-render dynamic strings
+}
+
+// Sort selector: Best match (default) / Newest / Top pay.
+function renderSortOptions() {
+  const sel = $('sortSel');
+  if (!sel) return;
+  const opts = [['best', 'sort_best'], ['new', 'sort_newest'], ['pay', 'sort_pay']];
+  sel.innerHTML = opts.map(([v, k]) => `<option value="${v}">${t(k)}</option>`).join('');
+  sel.value = state.sort;
 }
 
 // ---------- api ----------
@@ -477,7 +487,7 @@ async function loadMatches() {
   setSavedBtn(false);
   loading(true);
   try {
-    const data = await api('/api/matches');
+    const data = await api(`/api/matches?sort=${encodeURIComponent(state.sort)}`);
     state.lastMatches = data;
     renderMatches(data);
     show('screen-matches');
@@ -556,7 +566,7 @@ function vacancyCard(m) {
       ${summary}
       <div class="meta-row">
         <span class="posted">${m.posted ? escapeHtml(m.posted) : ''}</span>
-        <span class="source-tag">${escapeHtml(m.source)}</span>
+        ${m.source ? `<span class="source-tag">${escapeHtml(m.source)}</span>` : ''}
       </div>
       <div class="actions">
         <a class="src" href="${m.url || '#'}" target="_blank" rel="noopener">${IC.link}${t('btn_source')}</a>
@@ -629,7 +639,7 @@ function renderMatches(data) {
   renderDirections(data);
   renderWebSearch(data);
   const listLabel = data.mode === 'shore' ? t('list_shore') : t('list_sea');
-  $('matchMeta').innerHTML = `<span>${listLabel} · ${data.total}</span><span style="color:var(--faint)">${t('sort_new')}</span>`;
+  $('matchMeta').innerHTML = `<span>${listLabel} · ${data.total}</span>`;
   const list = $('matchList');
   list.innerHTML = '';
   if (!data.items.length) list.innerHTML = `<div class="empty-note">${t('m_empty')}</div>`;
@@ -847,6 +857,7 @@ $('themeBtn').onclick = () => {
 };
 
 $('savedBtn').onclick = () => (state.savedView ? loadMatches() : loadSaved());
+$('sortSel').onchange = (e) => { state.sort = e.target.value; loadMatches(); };
 $('notifyBtn').onclick = async () => {
   const on = !state.me?.notify;
   try {

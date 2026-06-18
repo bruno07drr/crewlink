@@ -144,7 +144,8 @@ export function createServer(bot) {
   });
 
   app.get('/api/matches', (req, res) => {
-    res.json(computeMatches(req.uid));
+    const sort = ['new', 'pay'].includes(req.query.sort) ? req.query.sort : 'best';
+    res.json(computeMatches(req.uid, sort));
   });
 
   // Draft an application message for one vacancy (gated by the freemium lock).
@@ -195,10 +196,25 @@ function persistCv(uid, cv) {
   if (Number.isFinite(Number(cv.salary_min))) setSalary(uid, Number(cv.salary_min) || 0);
 }
 
+// Strip board promo tags ("[Hot Job]") and pull the hiring agency out of the
+// "… at <Agency>" suffix, so cards credit the agency — never the board we
+// aggregate from (it's a competitor; we don't surface its name).
+function parseTitle(raw) {
+  let t = String(raw || '').replace(/&amp;/g, '&').replace(/^\s*(?:\[[^\]]*\]\s*)+/, '').trim();
+  let company = null;
+  const m = t.match(/\s+at\s+(.+?)\s*$/i);
+  if (m && m[1].trim()) {
+    company = m[1].trim().replace(/[.,;:|–-]+$/, '').trim().slice(0, 40) || null;
+    t = t.slice(0, m.index).trim();
+  }
+  return { title: t || String(raw || ''), company };
+}
+
 // Build the vacancy card object sent to the Mini App.
 function cardOf(v, uid, { locked = false, profile = null } = {}) {
   const ranks = JSON.parse(v.ranks || '[]').map((id) => RANK_LABEL[id] || id);
-  const title = v.kind === 'shore' ? v.title : ranks.join(', ') || v.title;
+  const parsed = parseTitle(v.title);
+  const title = v.kind === 'shore' ? parsed.title : ranks.join(', ') || parsed.title;
   return {
     id: v.id,
     locked,
@@ -208,7 +224,7 @@ function cardOf(v, uid, { locked = false, profile = null } = {}) {
     vessel: v.vessel ? VESSEL_LABEL[v.vessel] || v.vessel : null,
     region: v.region ? REGION_LABEL[v.region] || v.region : null,
     salary: v.salary || null,
-    source: v.source,
+    source: parsed.company, // the hiring agency, or null — never the aggregated board
     posted: v.posted_at ? String(v.posted_at).slice(0, 10) : null,
     matched: profile ? matchedCriteria(v, profile) : [],
     url: locked ? null : v.url,
@@ -237,7 +253,7 @@ function matchedCriteria(v, profile) {
 
 const targetsToArr = (map) => [...map.entries()].map(([id, weight]) => ({ id, weight }));
 
-function computeMatches(uid) {
+function computeMatches(uid, sort = 'best') {
   const profile = getProfile(uid);
   const cv = getCv(uid);
   const years = cv?.years || 0;
@@ -275,9 +291,9 @@ function computeMatches(uid) {
   let total = 0;
   let items = [];
   if (profile.mode === 'shore') {
-    if (shoreT.size > 0) ({ total, items } = findVacancies(filter, 60, 0));
+    if (shoreT.size > 0) ({ total, items } = findVacancies(filter, 60, 0, sort));
   } else if (seaT.size > 0 || vesselsN || !hasCv) {
-    ({ total, items } = findVacancies(filter, 60, 0));
+    ({ total, items } = findVacancies(filter, 60, 0, sort));
   }
 
   const out = items.map((v, i) => cardOf(v, uid, { locked: !premium && i >= FREE_MATCHES, profile: filter }));

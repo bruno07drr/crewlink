@@ -247,14 +247,15 @@ export function untaggedCount() {
 // Filtered, paginated browse. filter = { ranks:[], vessels:[], salary_min }
 // Rank is the hard filter (it's what you can actually be hired as); vessel type
 // and salary rank the results rather than excluding them.
-export function findVacancies(filter, limit = 5, offset = 0) {
+export function findVacancies(filter, limit = 5, offset = 0, sort = 'best') {
   const rows = db
     .prepare(
       "SELECT * FROM vacancies WHERE COALESCE(posted_at, fetched_at) >= datetime('now', '-90 days') ORDER BY COALESCE(posted_at, fetched_at) DESC LIMIT 500"
     )
     .all();
   const matched = rows.filter((r) => matchesRow(r, filter));
-  matched.sort((a, b) => scoreRow(b, filter) - scoreRow(a, filter)); // stable: keeps recency within equal scores
+  // Score-sort first so dedup keeps the best of near-duplicate postings.
+  matched.sort((a, b) => scoreRow(b, filter) - scoreRow(a, filter));
   // Collapse near-duplicate postings (same role/vessel/salary/title) across channels.
   const seen = new Set();
   const deduped = [];
@@ -266,6 +267,11 @@ export function findVacancies(filter, limit = 5, offset = 0) {
     seen.add(key);
     deduped.push(r);
   }
+  // Final display order: best match (score) / newest / top pay.
+  const dateOf = (r) => new Date(r.posted_at || r.fetched_at || 0).getTime() || 0;
+  if (sort === 'new') deduped.sort((a, b) => dateOf(b) - dateOf(a));
+  else if (sort === 'pay') deduped.sort((a, b) => (b.salary || 0) - (a.salary || 0) || scoreRow(b, filter) - scoreRow(a, filter));
+  // 'best' keeps the score order already applied.
   return { total: deduped.length, items: deduped.slice(offset, offset + limit) };
 }
 
