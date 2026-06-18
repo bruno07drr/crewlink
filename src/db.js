@@ -93,6 +93,10 @@ for (const sql of [
   "ALTER TABLE cv ADD COLUMN shore_summary TEXT NOT NULL DEFAULT ''",
   "ALTER TABLE vacancies ADD COLUMN region TEXT",
   "ALTER TABLE profiles ADD COLUMN regions TEXT NOT NULL DEFAULT '[]'",
+  // AI vacancy understanding: a one-line plain-English summary + a flag so each
+  // posting is read by Claude only once (then cached in the row).
+  "ALTER TABLE vacancies ADD COLUMN summary TEXT NOT NULL DEFAULT ''",
+  "ALTER TABLE vacancies ADD COLUMN ai_tagged INTEGER NOT NULL DEFAULT 0",
 ]) {
   try {
     db.exec(sql);
@@ -204,6 +208,33 @@ export function upsertVacancy(v) {
 }
 export function getVacancy(id) {
   return _getVac.get(id);
+}
+
+// AI tagging: rows are read once by Claude, then their tags are cached here.
+const _untagged = db.prepare(
+  "SELECT id, title, raw_text FROM vacancies WHERE ai_tagged = 0 ORDER BY COALESCE(posted_at, fetched_at) DESC LIMIT ?"
+);
+const _updTags = db.prepare(`
+  UPDATE vacancies
+  SET kind = ?, ranks = ?, vessel = ?, shore_roles = ?, region = ?, summary = ?, ai_tagged = 1
+  WHERE id = ?
+`);
+export function selectUntagged(limit = 50) {
+  return _untagged.all(limit);
+}
+export function updateVacancyTags(id, t) {
+  _updTags.run(
+    t.kind === 'shore' ? 'shore' : 'sea',
+    JSON.stringify(t.ranks || []),
+    t.vessel || null,
+    JSON.stringify(t.shoreRoles || []),
+    t.region || null,
+    t.summary || '',
+    id
+  );
+}
+export function untaggedCount() {
+  return db.prepare('SELECT COUNT(*) AS n FROM vacancies WHERE ai_tagged = 0').get().n;
 }
 
 // Filtered, paginated browse. filter = { ranks:[], vessels:[], salary_min }

@@ -440,6 +440,7 @@ function vacancyCard(m) {
   if (m.region) chips.push(`<span class="vchip">${escapeHtml(m.region)}</span>`);
   const vchips = chips.length ? `<div class="vchips">${chips.join('')}</div>` : '';
   const salary = m.salary ? `<div class="salary">$${m.salary.toLocaleString('en-US')}<small>/ MO</small></div>` : '';
+  const summary = m.summary ? `<p class="vsum">${escapeHtml(m.summary)}</p>` : '';
   const why = m.fit ? `<div class="why"><div class="why-eyebrow">${t('why_fits')}</div><p>${escapeHtml(m.fit)}</p></div>` : '';
   const star = m.locked ? '' : `<button class="save-btn${m.saved ? ' on' : ''}" data-id="${m.id}" aria-label="Save">${ICON_STAR(m.saved)}</button>`;
   const card = document.createElement('div');
@@ -451,6 +452,7 @@ function vacancyCard(m) {
         <div><h3>${escapeHtml(m.title)}</h3>${vchips}</div>
         ${salary}
       </div>
+      ${summary}
       ${why}
       <div class="meta-row">
         <span class="posted">${m.posted ? escapeHtml(m.posted) : ''}</span>

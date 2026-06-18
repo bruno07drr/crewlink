@@ -201,6 +201,7 @@ function cardOf(v, uid, { locked = false, profile = null } = {}) {
     locked,
     saved: isFavorite(uid, v.id),
     title,
+    summary: v.summary || null,
     vessel: v.vessel ? VESSEL_LABEL[v.vessel] || v.vessel : null,
     region: v.region ? REGION_LABEL[v.region] || v.region : null,
     salary: v.salary || null,
@@ -250,7 +251,9 @@ function computeMatches(uid) {
   const profile = getProfile(uid);
   const cv = getCv(uid);
   const years = cv?.years || 0;
-  const premium = isPremium(uid);
+  // App is free for everyone right now — nothing is locked. (The Stars paywall
+  // code is kept dormant for a later launch; just flip this back to isPremium.)
+  const premium = true;
 
   // Build bidirectional target sets and merge them onto the filter:
   //   SHORE targets = explicit shore roles (w3) + roles derived from sea ranks.

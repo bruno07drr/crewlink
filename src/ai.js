@@ -1,10 +1,10 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { ANTHROPIC_API_KEY, AI_MODEL } from './config.js';
 import {
-  RANKS, VESSELS, SHORE_ROLES,
+  RANKS, VESSELS, SHORE_ROLES, REGIONS,
   RANK_LABEL, VESSEL_LABEL, SHORE_LABEL,
-  extractRanks, extractVessel, extractVessels, extractSalary, extractShoreRoles,
-  deriveShoreTargets,
+  extractRanks, extractVessel, extractVessels, extractSalary, extractShoreRoles, extractRegion,
+  deriveShoreTargets, classifyKind,
 } from './extract.js';
 import { extractContacts } from './contacts.js';
 
@@ -14,6 +14,94 @@ export const aiEnabled = !!client;
 const RANK_IDS = RANKS.map((r) => r.id);
 const VESSEL_IDS = VESSELS.map((v) => v.id);
 const SHORE_IDS = SHORE_ROLES.map((r) => r.id);
+const REGION_IDS = REGIONS.map((r) => r.id);
+
+// ───────────────────────── AI vacancy understanding ─────────────────────────
+// Claude reads each posting once at ingest and returns structured tags, so the
+// (free, instant) matcher works on semantic data instead of raw keywords —
+// "looking for someone to oversee a fleet" → superintendent, even with no
+// keyword. Bounded cost: runs once per posting, the big taxonomy block is
+// prompt-cached, and the regex baseline is unioned in so it's never worse and
+// still works with no API key.
+const TAG_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    kind: { type: 'string', enum: ['sea', 'shore'], description: 'sea = onboard contract; shore = office/shore-based job.' },
+    ranks: { type: 'array', items: { type: 'string', enum: RANK_IDS }, description: 'Onboard ranks the posting hires for (sea jobs).' },
+    vessels: { type: 'array', items: { type: 'string', enum: VESSEL_IDS }, description: 'Vessel type(s) involved.' },
+    shore_roles: { type: 'array', items: { type: 'string', enum: SHORE_IDS }, description: 'Shore role(s) the posting is for (shore jobs).' },
+    region: { type: 'string', enum: [...REGION_IDS, 'none'], description: 'Coarse region, or "none".' },
+    summary: { type: 'string', description: 'One short plain-English sentence: what this job actually is.' },
+  },
+  required: ['kind', 'ranks', 'vessels', 'shore_roles', 'region', 'summary'],
+};
+
+const TAG_SYSTEM =
+  'You read a single maritime job posting and output structured tags. ' +
+  "Decide kind from the content: 'sea' for an onboard contract (joining a vessel, contract in months, a rank served on board), " +
+  "'shore' for an office / shore-based role. List only the ranks, vessels, and shore roles the posting is genuinely for, " +
+  'mapped to the provided id lists. Write one short plain-English sentence describing what the job is. Be faithful — never invent.';
+
+const TAG_TAXONOMY =
+  `Rank ids: ${RANKS.map((r) => `${r.id} (${r.label})`).join(', ')}\n` +
+  `Vessel ids: ${VESSELS.map((v) => `${v.id} (${v.label})`).join(', ')}\n` +
+  `Shore role ids: ${SHORE_ROLES.map((r) => `${r.id} (${r.label})`).join(', ')}\n` +
+  `Region ids: ${REGIONS.map((r) => `${r.id} (${r.label})`).join(', ')}, none`;
+
+// Deterministic baseline (also the no-API-key path).
+function heuristicTags(text) {
+  const t = text || '';
+  const kind = classifyKind(t, 'sea');
+  const vessels = extractVessels(t);
+  return {
+    kind,
+    ranks: extractRanks(t),
+    vessels,
+    vessel: vessels[0] || extractVessel(t) || null,
+    shoreRoles: kind === 'shore' ? extractShoreRoles(t) : [],
+    region: extractRegion(t),
+    summary: '',
+  };
+}
+
+function mergeTags(ai, base) {
+  const uni = (a, b) => [...new Set([...(a || []), ...(b || [])])];
+  const kind = ai.kind === 'sea' || ai.kind === 'shore' ? ai.kind : base.kind;
+  const vessels = uni(ai.vessels, base.vessels);
+  let shoreRoles = uni(ai.shore_roles, base.shoreRoles);
+  if (kind === 'sea') shoreRoles = []; // a sea contract carries no shore-role tags
+  return {
+    kind,
+    ranks: uni(ai.ranks, base.ranks),
+    vessels,
+    vessel: vessels[0] || base.vessel || null,
+    shoreRoles,
+    region: ai.region && ai.region !== 'none' ? ai.region : base.region,
+    summary: (ai.summary || base.summary || '').trim(),
+  };
+}
+
+export async function tagVacancy(text) {
+  const base = heuristicTags(text);
+  if (!client) return base;
+  try {
+    const resp = await client.messages.create({
+      model: AI_MODEL,
+      max_tokens: 400,
+      system: [
+        { type: 'text', text: TAG_SYSTEM },
+        { type: 'text', text: TAG_TAXONOMY, cache_control: { type: 'ephemeral' } }, // cached across calls
+      ],
+      output_config: { format: { type: 'json_schema', schema: TAG_SCHEMA } },
+      messages: [{ role: 'user', content: `Job posting:\n"""${String(text || '').slice(0, 3000)}"""` }],
+    });
+    return mergeTags(JSON.parse(firstText(resp)), base);
+  } catch (e) {
+    console.error('[ai] tagVacancy failed, using heuristic:', e.message);
+    return base;
+  }
+}
 
 // Build "career directions" for shore mode: each target role + ready-made
 // job-board searches. Deterministic, so no extra AI call is needed.
