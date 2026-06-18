@@ -210,41 +210,29 @@ function cardOf(v, uid, { locked = false, profile = null } = {}) {
     salary: v.salary || null,
     source: v.source,
     posted: v.posted_at ? String(v.posted_at).slice(0, 10) : null,
-    fit: profile ? fitReason(v, profile) : null,
+    matched: profile ? matchedCriteria(v, profile) : [],
     url: locked ? null : v.url,
   };
 }
 
-// Spell out *why* a vacancy fits — as a career transition when the match comes
-// from the matrix ("Master → Marine Superintendent" / "Marine Surveyor → AB").
-function fitReason(v, profile) {
+// The exact search criteria this vacancy matched (rank/role + vessel + region),
+// shown under the title as "found by these words".
+function matchedCriteria(v, profile) {
+  const out = [];
   if (profile.mode === 'shore') {
     const sr = JSON.parse(v.shore_roles || '[]');
     const targets = profile.shoreTargets || [];
-    const hit = sr.find((id) => targets.some((t) => t.id === id)) || sr.find((id) => profile.shore_roles.includes(id));
-    if (!hit) return null;
-    const label = SHORE_LABEL[hit] || hit;
-    if (profile.shore_roles.includes(hit)) return { k: 'role', role: label }; // role the user already targets
-    const fromRank = shoreFromRank(hit, profile.ranks);
-    return fromRank ? { k: 'move', from: RANK_LABEL[fromRank] || fromRank, to: label } : { k: 'role', role: label };
+    const hit = sr.find((id) => targets.some((t) => t.id === id)) || sr.find((id) => (profile.shore_roles || []).includes(id));
+    if (hit) out.push(SHORE_LABEL[hit] || hit);
+  } else {
+    const ranks = JSON.parse(v.ranks || '[]');
+    const seaT = profile.seaTargets || [];
+    const hit = ranks.find((id) => (profile.ranks || []).includes(id)) || ranks.find((id) => seaT.some((t) => t.id === id));
+    if (hit) out.push(RANK_LABEL[hit] || hit);
+    if (v.vessel && (profile.vessels || []).includes(v.vessel)) out.push(VESSEL_LABEL[v.vessel] || v.vessel);
   }
-  const ranks = JSON.parse(v.ranks || '[]');
-  // Direct rank match (normal seafarer).
-  const direct = ranks.find((id) => profile.ranks.includes(id));
-  if (direct) {
-    const vessel = v.vessel && profile.vessels.includes(v.vessel) ? VESSEL_LABEL[v.vessel] || v.vessel : null;
-    return { k: 'rank', rank: RANK_LABEL[direct] || direct, vessel };
-  }
-  // Shore→sea transition (user came from a shore role).
-  const targets = profile.seaTargets || [];
-  const viaRank = ranks.find((id) => targets.some((t) => t.id === id));
-  if (viaRank) {
-    const fromShore = seaFromShore(viaRank, profile.shore_roles);
-    const label = RANK_LABEL[viaRank] || viaRank;
-    return fromShore ? { k: 'move', from: SHORE_LABEL[fromShore] || fromShore, to: label } : { k: 'rank', rank: label, vessel: null };
-  }
-  if (v.salary && profile.salary_min && v.salary >= profile.salary_min) return { k: 'salary' };
-  return null;
+  if (v.region && (profile.regions || []).includes(v.region)) out.push(REGION_LABEL[v.region] || v.region);
+  return out;
 }
 
 const targetsToArr = (map) => [...map.entries()].map(([id, weight]) => ({ id, weight }));
@@ -278,15 +266,17 @@ function computeMatches(uid) {
   const filter = { ...profile, shoreTargets: targetsToArr(shoreT), seaTargets: targetsToArr(seaT) };
 
   const hasCv = !!cv;
-  // Decide whether we have enough to match, or should show 0 + the wider web.
-  //  • shore mode needs a transition basis — never dump "all shore" blindly.
+  const vesselsN = (profile.vessels || []).length;
+  const regionsN = (profile.regions || []).length;
+  // Search by ANY criterion the user set — rank/role, vessel type, or region.
+  //  • shore mode needs a role or region — never dump "all shore" blindly.
   //  • sea mode with no profile at all = open browse of the latest sea jobs.
-  //  • sea mode with a CV but no pinnable rank = 0 (don't show unrelated jobs).
+  //  • sea mode with a CV but no criterion at all = 0 (don't show unrelated jobs).
   let total = 0;
   let items = [];
   if (profile.mode === 'shore') {
-    if (shoreT.size > 0) ({ total, items } = findVacancies(filter, 60, 0));
-  } else if (seaT.size > 0 || !hasCv) {
+    if (shoreT.size > 0 || regionsN) ({ total, items } = findVacancies(filter, 60, 0));
+  } else if (seaT.size > 0 || vesselsN || regionsN || !hasCv) {
     ({ total, items } = findVacancies(filter, 60, 0));
   }
 

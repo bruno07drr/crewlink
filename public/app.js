@@ -79,7 +79,7 @@ const I18N = {
     eyebrow_review: 'Step 2 / 2 · Review',
     ai_hint: 'The more detail (ranks, vessels, engines, ports, certificates), the better the matches. Nothing is shared without your tap.',
     lbl_message: 'Your message',
-    why_fits: 'Why this fits',
+    why_fits: 'Why this fits', matched_by: 'Found by',
     fit_rank: 'Matches your rank', fit_role: 'Matches your target role', fit_salary: 'Pay meets your target',
     prof_eyebrow: 'My profile', prof_years: 'years', prof_alerts: 'Alerts', prof_edit: 'Edit profile',
     prof_saved_jobs: 'Saved jobs', prof_none: 'Not set', prof_empty: 'Build your profile to see it here.',
@@ -146,7 +146,7 @@ const I18N = {
     eyebrow_review: 'Крок 2 / 2 · Перевірка',
     ai_hint: 'Що більше деталей (посади, судна, двигуни, порти, сертифікати) — то точніший підбір. Нічого не надсилається без твого дотику.',
     lbl_message: 'Твоє повідомлення',
-    why_fits: 'Чому підходить',
+    why_fits: 'Чому підходить', matched_by: 'Знайдено за',
     fit_rank: 'Під твою посаду', fit_role: 'Під твою берегову роль', fit_salary: 'Зарплата від твоєї планки',
     prof_eyebrow: 'Мій профіль', prof_years: 'років', prof_alerts: 'Сповіщення', prof_edit: 'Редагувати профіль',
     prof_saved_jobs: 'Збережені', prof_none: 'не вказано', prof_empty: 'Створи профіль, щоб побачити його тут.',
@@ -213,7 +213,7 @@ const I18N = {
     eyebrow_review: 'Шаг 2 / 2 · Проверка',
     ai_hint: 'Чем больше деталей (должности, суда, двигатели, порты, сертификаты) — тем точнее подбор. Ничего не отправляется без твоего касания.',
     lbl_message: 'Твоё сообщение',
-    why_fits: 'Почему подходит',
+    why_fits: 'Почему подходит', matched_by: 'Найдено по',
     fit_rank: 'Под твою должность', fit_role: 'Под твою береговую роль', fit_salary: 'Зарплата от твоей планки',
     prof_eyebrow: 'Мой профиль', prof_years: 'лет', prof_alerts: 'Уведомления', prof_edit: 'Редактировать профиль',
     prof_saved_jobs: 'Сохранённые', prof_none: 'не указано', prof_empty: 'Создай профиль, чтобы увидеть его здесь.',
@@ -536,6 +536,9 @@ function vacancyCard(m) {
   const vchips = chips.length ? `<div class="vchips">${chips.join('')}</div>` : '';
   const salary = m.salary ? `<div class="salary">$${m.salary.toLocaleString('en-US')}<small>/ MO</small></div>` : '';
   const summary = m.summary ? `<p class="vsum">${escapeHtml(m.summary)}</p>` : '';
+  const matched = (m.matched && m.matched.length)
+    ? `<p class="matched"><span class="matched-lbl">${t('matched_by')}:</span> ${m.matched.map(escapeHtml).join(' · ')}</p>`
+    : '';
   const star = m.locked ? '' : `<button class="save-btn${m.saved ? ' on' : ''}" data-id="${m.id}" aria-label="Save">${ICON_STAR(m.saved)}</button>`;
   const card = document.createElement('div');
   card.className = 'card' + (m.locked ? ' locked' : '');
@@ -546,6 +549,7 @@ function vacancyCard(m) {
         <div><h3>${escapeHtml(m.title)}</h3>${vchips}</div>
         ${salary}
       </div>
+      ${matched}
       ${summary}
       <div class="meta-row">
         <span class="posted">${m.posted ? escapeHtml(m.posted) : ''}</span>

@@ -278,27 +278,31 @@ const inTargets = (id, targets) => targets.some((t) => t.id === id);
 export function matchesRow(row, filter) {
   const mode = filter.mode || 'sea';
   if ((row.kind || 'sea') !== mode) return false;
+
+  // Each criterion the user specified is a HARD filter (AND). Rank/role gates
+  // first, then vessel (sea only) and region — so "bulk" returns only bulk,
+  // never tankers, and a region pick returns only that region.
   if (mode === 'shore') {
     const targets = filter.shoreTargets;
     if (targets?.length) {
       const sr = JSON.parse(row.shore_roles || '[]');
-      return sr.some((r) => inTargets(r, targets));
-    }
-    if (filter.shore_roles?.length) {
+      if (!sr.some((r) => inTargets(r, targets))) return false;
+    } else if (filter.shore_roles?.length) {
       const sr = JSON.parse(row.shore_roles || '[]');
       if (!sr.some((r) => filter.shore_roles.includes(r))) return false;
     }
-    return true;
+  } else {
+    const targets = filter.seaTargets;
+    if (targets?.length) {
+      const ranks = JSON.parse(row.ranks || '[]');
+      if (!ranks.some((r) => inTargets(r, targets))) return false;
+    } else if (filter.ranks?.length) {
+      const ranks = JSON.parse(row.ranks || '[]');
+      if (!ranks.some((r) => filter.ranks.includes(r))) return false;
+    }
+    if (filter.vessels?.length && !(row.vessel && filter.vessels.includes(row.vessel))) return false;
   }
-  const targets = filter.seaTargets;
-  if (targets?.length) {
-    const ranks = JSON.parse(row.ranks || '[]');
-    return ranks.some((r) => inTargets(r, targets));
-  }
-  if (filter.ranks?.length) {
-    const ranks = JSON.parse(row.ranks || '[]');
-    if (!ranks.some((r) => filter.ranks.includes(r))) return false;
-  }
+  if (filter.regions?.length && !(row.region && filter.regions.includes(row.region))) return false;
   return true;
 }
 

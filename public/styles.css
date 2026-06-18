@@ -207,6 +207,9 @@ button:disabled { opacity: 0.45; }
   white-space: nowrap; text-align: right; }
 .salary small { display: block; font-size: 10px; font-weight: 500; color: var(--muted); margin-top: -1px; }
 .vsum { margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.matched { margin: 0 0 8px; font-size: 12.5px; line-height: 1.4; color: var(--text); }
+.matched .matched-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
 .why { background: var(--accent-soft); border-left: 2px solid var(--accent); border-radius: 4px;
   padding: 8px 10px; margin: 11px 0; }
 .why .why-eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; font-weight: 500; letter-spacing: 0.1em;
