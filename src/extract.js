@@ -156,7 +156,7 @@ const SEA_TO_SHORE = {
   oiler:           { primary: ['shore_technician'],                                  secondary: [] },
   pumpman:         { primary: ['port_operations', 'shore_technician'],               secondary: [] },
   cook:            { primary: [],                                                    secondary: [] }, // no maritime shore path → web-search only
-  steward:         { primary: [],                                                    secondary: ['crewing_manager'] },
+  steward:         { primary: [],                                                    secondary: [] }, // hospitality ashore isn't maritime — web-search only
 };
 
 // Vessel experience nudges certain shore roles (added only to existing targets).
