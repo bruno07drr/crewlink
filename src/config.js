@@ -43,17 +43,35 @@ export const PREMIUM_DAYS = Number(process.env.PREMIUM_DAYS || 7);
 //   type: 'seed'     -> built-in sample data (offline demo / fallback)
 // Each source has a `kind`: 'sea' (at-sea contracts) or 'shore' (onshore jobs
 // for seafarers transitioning to land). Defaults to 'sea' when omitted.
+// Maritime Union exposes a per-category RSS feed at /rss/<slug> (each ~10 latest
+// jobs, posted by the agencies on their board). Pulling a broad set of these —
+// not just /rss/all — mirrors their breadth across deck/engine/ratings/catering/
+// offshore/cruise/etc. legally via their own feeds (no scraping). Same source
+// name → UNIQUE(source, external_id) dedups a job that appears in two categories.
+// `kind` here is only a fallback; classifyKind() decides sea vs shore by content.
+const MU_FEEDS = [
+  ['all', 'sea'],
+  ['deck-officers', 'sea'], ['engine-officers', 'sea'],
+  ['deck-ratings', 'sea'], ['engine-ratings', 'sea'],
+  ['catering-staff', 'sea'], ['electricians-jobboard', 'sea'],
+  ['offshore', 'sea'], ['oil-gas', 'sea'], ['tanker-fleet', 'sea'],
+  ['passenger-cruise', 'sea'], ['yachts-jobs', 'sea'],
+  ['cadets', 'sea'], ['security', 'sea'],
+  ['onshore', 'shore'], ['careers', 'shore'],
+];
+
 export const SOURCES = [
-  // --- At-sea: RSS feeds ---
-  { type: 'rss', name: 'Maritime Union', url: 'https://maritime-union.com/rss/all', kind: 'sea' },
+  // --- Maritime Union: broad per-category RSS coverage ---
+  ...MU_FEEDS.map(([slug, kind]) => ({
+    type: 'rss',
+    name: 'Maritime Union',
+    url: `https://maritime-union.com/rss/${slug}`,
+    kind,
+  })),
 
   // --- At-sea: public Telegram vacancy channels (web preview, per-post links) ---
   { type: 'telegram', name: '@crewingua', channel: 'crewingua', kind: 'sea' },
   { type: 'telegram', name: '@rekamore_su', channel: 'rekamore_su', kind: 'sea' },
-
-  // --- Onshore: shore-based maritime jobs ---
-  { type: 'rss', name: 'Maritime Union — Onshore', url: 'https://maritime-union.com/rss/onshore', kind: 'shore' },
-  { type: 'rss', name: 'Maritime Union — Careers', url: 'https://maritime-union.com/rss/careers', kind: 'shore' },
 
   // --- Demo seed: OFF in production (set USE_SEED=1 for offline/dev) so real
   //     users never see fake sample jobs with placeholder links ---
