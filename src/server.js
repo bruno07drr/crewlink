@@ -32,7 +32,7 @@ import { extractContacts, applyDestination } from './contacts.js';
 import {
   RANKS, VESSELS, SHORE_ROLES, REGIONS,
   RANK_LABEL, VESSEL_LABEL, SHORE_LABEL, REGION_LABEL,
-  deriveShoreTargets, deriveSeaTargets, shoreFromRank, seaFromShore,
+  deriveShoreTargets, deriveSeaTargets, shoreFromRank, seaFromShore, rankTier,
 } from './extract.js';
 
 const CATALOG = {
@@ -288,6 +288,12 @@ function computeMatches(uid) {
     result.directions = buildDirections(ids);
     result.shoreSummary = cv?.shore_summary || '';
   }
+  // Tell entry-level sea seekers (catering/ratings/cadets, incl. bartenders →
+  // cruise bar crew) what certificates they'll need — they often don't know.
+  if (profile.mode === 'sea' && profile.ranks.length) {
+    const tier = Math.max(...profile.ranks.map(rankTier));
+    if (tier <= 2) result.certHint = true;
+  }
   result.webSearch = buildWebSearch(filter);
   return result;
 }
@@ -306,7 +312,12 @@ function buildWebSearch(profile) {
       ? (shoreKw && SHORE_LABEL[shoreKw]) || 'maritime'
       : (seaKw && RANK_LABEL[seaKw]) || 'seafarer';
   const kw = raw.replace(/\s*[/(].*$/, '').trim();
-  const q = encodeURIComponent(profile.mode === 'shore' ? kw : `${kw} maritime`);
+  // Catering/bar crew → point at cruise & passenger-ship hiring, where these
+  // roles actually live (our cargo-heavy feeds carry few of them).
+  const cruise = profile.mode === 'sea' && (seaKw === 'steward' || seaKw === 'cook');
+  const q = encodeURIComponent(
+    profile.mode === 'shore' ? kw : cruise ? `${kw} cruise ship` : `${kw} maritime`
+  );
   return [
     { name: 'LinkedIn', url: `https://www.linkedin.com/jobs/search/?keywords=${q}` },
     { name: 'Indeed', url: `https://www.indeed.com/jobs?q=${q}` },

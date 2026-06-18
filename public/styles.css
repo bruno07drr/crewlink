@@ -97,6 +97,8 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); }
 input::placeholder, textarea::placeholder { color: var(--faint); }
 .field.req > span::after { content: ' *'; color: var(--accent); }
 input.invalid, textarea.invalid { border-color: #e0594b; background: rgba(224, 89, 75, 0.08); }
+.cert-hint { background: var(--accent-soft); border: 1px solid var(--accent-bdr); border-radius: 8px;
+  padding: 11px 13px; font-size: 12.5px; line-height: 1.5; color: var(--text); margin: 0 0 12px; }
 .consent { display: flex; align-items: flex-start; gap: 10px; margin: 18px 0 4px; font-size: 13px;
   color: var(--muted); line-height: 1.45; cursor: pointer; }
 .consent input[type="checkbox"] { width: 20px; height: 20px; flex: none; margin: 0; padding: 0;

@@ -80,6 +80,7 @@ const I18N = {
     ai_hint: 'The more detail (ranks, vessels, engines, ports, certificates), the better the matches. Nothing is shared without your tap.',
     lbl_message: 'Your message',
     why_fits: 'Why this fits', matched_by: 'Found by',
+    cert_hint: "To work at sea you'll need STCW Basic Safety Training, a seaman's book and a valid medical — even for bar/catering roles on cruise & passenger ships. Some lines also ask for food-hygiene or crowd-management certificates.",
     fit_rank: 'Matches your rank', fit_role: 'Matches your target role', fit_salary: 'Pay meets your target',
     prof_eyebrow: 'My profile', prof_years: 'years', prof_alerts: 'Alerts', prof_edit: 'Edit profile',
     prof_saved_jobs: 'Saved jobs', prof_none: 'Not set', prof_empty: 'Build your profile to see it here.',
@@ -147,6 +148,7 @@ const I18N = {
     ai_hint: 'Що більше деталей (посади, судна, двигуни, порти, сертифікати) — то точніший підбір. Нічого не надсилається без твого дотику.',
     lbl_message: 'Твоє повідомлення',
     why_fits: 'Чому підходить', matched_by: 'Знайдено за',
+    cert_hint: 'Щоб вийти в море, потрібні STCW (базова підготовка з безпеки), морська книжка і чинна медкомісія — навіть для бар/кейтеринг-посад на круїзних та пасажирських суднах. Деякі компанії просять сертифікати з харчової гігієни чи управління натовпом.',
     fit_rank: 'Під твою посаду', fit_role: 'Під твою берегову роль', fit_salary: 'Зарплата від твоєї планки',
     prof_eyebrow: 'Мій профіль', prof_years: 'років', prof_alerts: 'Сповіщення', prof_edit: 'Редагувати профіль',
     prof_saved_jobs: 'Збережені', prof_none: 'не вказано', prof_empty: 'Створи профіль, щоб побачити його тут.',
@@ -214,6 +216,7 @@ const I18N = {
     ai_hint: 'Чем больше деталей (должности, суда, двигатели, порты, сертификаты) — тем точнее подбор. Ничего не отправляется без твоего касания.',
     lbl_message: 'Твоё сообщение',
     why_fits: 'Почему подходит', matched_by: 'Найдено по',
+    cert_hint: 'Чтобы выйти в море, нужны STCW (базовая подготовка по безопасности), мореходная книжка и действующая медкомиссия — даже для бар/кейтеринг-должностей на круизных и пассажирских судах. Некоторые компании просят сертификаты по пищевой гигиене или управлению толпой.',
     fit_rank: 'Под твою должность', fit_role: 'Под твою береговую роль', fit_salary: 'Зарплата от твоей планки',
     prof_eyebrow: 'Мой профиль', prof_years: 'лет', prof_alerts: 'Уведомления', prof_edit: 'Редактировать профиль',
     prof_saved_jobs: 'Сохранённые', prof_none: 'не указано', prof_empty: 'Создай профиль, чтобы увидеть его здесь.',
@@ -602,6 +605,7 @@ async function loadSaved() {
     const { items } = await api('/api/saved');
     show('screen-matches');
     $('cvBanner').classList.add('hidden');
+    $('certHint').classList.add('hidden');
     $('directions').classList.add('hidden');
     $('webSearch').classList.add('hidden');
     const pw = $('paywall');
@@ -619,6 +623,9 @@ async function loadSaved() {
 function renderMatches(data) {
   setToggle(data.mode || 'sea');
   $('cvBanner').classList.toggle('hidden', !!state.hasCv);
+  const ch = $('certHint');
+  ch.classList.toggle('hidden', !data.certHint);
+  if (data.certHint) ch.textContent = t('cert_hint');
   renderDirections(data);
   renderWebSearch(data);
   const listLabel = data.mode === 'shore' ? t('list_shore') : t('list_sea');
