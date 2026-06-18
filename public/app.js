@@ -288,7 +288,7 @@ async function init() {
   state.hasCv = !!state.me.cv;
   applyI18n();
   setToggle(state.mode);
-  $('premiumBadge').classList.toggle('hidden', !state.me.premium);
+  $('premiumBadge').classList.add('hidden'); // app is free for everyone right now
   if (state.me.cv) {
     renderCvForm(state.me.cv, state.me.profile);
     loadMatches();
@@ -525,8 +525,7 @@ function renderMatches(data) {
   renderDirections(data);
   renderWebSearch(data);
   const listLabel = data.mode === 'shore' ? t('list_shore') : t('list_sea');
-  const tail = data.premium ? t('premium_tail') : t('free_tail', { n: data.freeMatches });
-  $('matchMeta').innerHTML = `<span>${listLabel} · ${data.total} · ${tail}</span><span style="color:var(--faint)">${t('sort_new')}</span>`;
+  $('matchMeta').innerHTML = `<span>${listLabel} · ${data.total}</span><span style="color:var(--faint)">${t('sort_new')}</span>`;
   const list = $('matchList');
   list.innerHTML = '';
   if (!data.items.length) list.innerHTML = `<div class="empty-note">${t('m_empty')}</div>`;
