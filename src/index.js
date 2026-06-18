@@ -57,6 +57,31 @@ if (!hasToken) {
     { command: 'help', description: 'Help / Допомога' },
   ]);
 
+  // Bot profile copy shown before the user taps Start (description) and in the
+  // bot's profile / chat list (short_description). Maritime-wide, not just
+  // "for seafarers". Localized; the default (no language_code) is the fallback.
+  const DESCRIPTIONS = {
+    default: 'Jobs across the whole maritime world — at sea, in port, and ashore. Vessel contracts, port & terminal work, shore-based roles, offshore and catering, gathered from many sources and matched to you. Tell it about yourself and it builds your CV and finds roles that fit.',
+    ru: 'Работа во всей морской сфере — в море, в порту и на берегу. Контракты на суда, портовая и терминальная работа, береговые должности, офшор и кейтеринг из многих источников, подобранные под тебя. Расскажи о себе — соберёт CV и найдёт подходящие вакансии.',
+    uk: 'Робота в усій морській сфері — у морі, в порту й на березі. Контракти на судна, портова й термінальна робота, берегові посади, офшор і кейтеринг з багатьох джерел, підібрані під тебе. Розкажи про себе — складе CV і знайде відповідні вакансії.',
+  };
+  const SHORT = {
+    default: 'Maritime jobs — at sea, in port & ashore. AI builds your CV and matches roles.',
+    ru: 'Работа в морской сфере — в море, в порту и на берегу. ИИ соберёт CV и подберёт вакансии.',
+    uk: 'Робота в морській сфері — у морі, в порту й на березі. ШІ складе CV і підбере вакансії.',
+  };
+  // Use the raw API so language_code is sent verbatim (the typed helper drops it).
+  const setDesc = (description, language_code) =>
+    bot.api.raw.setMyDescription(language_code ? { description, language_code } : { description });
+  const setShort = (short_description, language_code) =>
+    bot.api.raw.setMyShortDescription(language_code ? { short_description, language_code } : { short_description });
+  try {
+    for (const [lang, text] of Object.entries(DESCRIPTIONS)) await setDesc(text, lang === 'default' ? undefined : lang);
+    for (const [lang, text] of Object.entries(SHORT)) await setShort(text, lang === 'default' ? undefined : lang);
+  } catch (e) {
+    console.error('setMyDescription:', e.message);
+  }
+
   // Point the chat's menu button at the Mini App, if a public URL is set.
   if (PUBLIC_URL) {
     try {
