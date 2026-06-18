@@ -97,6 +97,11 @@ for (const sql of [
   // posting is read by Claude only once (then cached in the row).
   "ALTER TABLE vacancies ADD COLUMN summary TEXT NOT NULL DEFAULT ''",
   "ALTER TABLE vacancies ADD COLUMN ai_tagged INTEGER NOT NULL DEFAULT 0",
+  // Required identity/contact fields so an employer can actually reply.
+  "ALTER TABLE cv ADD COLUMN first_name TEXT NOT NULL DEFAULT ''",
+  "ALTER TABLE cv ADD COLUMN last_name TEXT NOT NULL DEFAULT ''",
+  "ALTER TABLE cv ADD COLUMN nationality TEXT NOT NULL DEFAULT ''",
+  "ALTER TABLE cv ADD COLUMN country TEXT NOT NULL DEFAULT ''",
 ]) {
   try {
     db.exec(sql);
@@ -413,10 +418,11 @@ export function stats() {
 // ---------- CV ----------
 const _getCv = db.prepare('SELECT * FROM cv WHERE user_id = ?');
 const _upsertCv = db.prepare(`
-  INSERT INTO cv (user_id, name, summary, years, english, certificates, last_vessels, contacts, shore_summary, raw_text, updated_at)
-  VALUES (@user_id, @name, @summary, @years, @english, @certificates, @last_vessels, @contacts, @shore_summary, @raw_text, datetime('now'))
+  INSERT INTO cv (user_id, name, first_name, last_name, nationality, country, summary, years, english, certificates, last_vessels, contacts, shore_summary, raw_text, updated_at)
+  VALUES (@user_id, @name, @first_name, @last_name, @nationality, @country, @summary, @years, @english, @certificates, @last_vessels, @contacts, @shore_summary, @raw_text, datetime('now'))
   ON CONFLICT(user_id) DO UPDATE SET
-    name=@name, summary=@summary, years=@years, english=@english,
+    name=@name, first_name=@first_name, last_name=@last_name, nationality=@nationality, country=@country,
+    summary=@summary, years=@years, english=@english,
     certificates=@certificates, last_vessels=@last_vessels, contacts=@contacts,
     shore_summary=@shore_summary, raw_text=@raw_text, updated_at=datetime('now')
 `);
@@ -425,6 +431,10 @@ export function getCv(uid) {
   if (!r) return null;
   return {
     name: r.name,
+    first_name: r.first_name || '',
+    last_name: r.last_name || '',
+    nationality: r.nationality || '',
+    country: r.country || '',
     summary: r.summary,
     years: r.years,
     english: r.english,
@@ -436,9 +446,15 @@ export function getCv(uid) {
   };
 }
 export function saveCv(uid, cv) {
+  const first = cv.first_name || '';
+  const last = cv.last_name || '';
   _upsertCv.run({
     user_id: uid,
-    name: cv.name || '',
+    name: cv.name || [first, last].filter(Boolean).join(' ') || '',
+    first_name: first,
+    last_name: last,
+    nationality: cv.nationality || '',
+    country: cv.country || '',
     summary: cv.summary || '',
     years: Number(cv.years) || 0,
     english: cv.english || '',

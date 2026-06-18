@@ -117,10 +117,19 @@
         <p class="eyebrow" data-i18n="eyebrow_review">STEP 2 / 2 · REVIEW</p>
         <h1 data-i18n="cv_title">Your CV</h1>
         <p class="subtitle" data-i18n="cv_sub">Edit anything before we find jobs.</p>
+        <p class="section-label" data-i18n="sec_contact">CONTACT — REQUIRED (so employers can reply)</p>
         <div class="row">
-          <label class="field"><span data-i18n="lbl_name">Name</span><input id="cv-name" type="text" /></label>
-          <label class="field"><span data-i18n="lbl_years">Experience (years)</span><input id="cv-years" class="mono" type="number" min="0" /></label>
+          <label class="field req"><span data-i18n="lbl_first">First name</span><input id="cv-first-name" type="text" /></label>
+          <label class="field req"><span data-i18n="lbl_last">Last name</span><input id="cv-last-name" type="text" /></label>
         </div>
+        <div class="row">
+          <label class="field req"><span data-i18n="lbl_nationality">Nationality</span><input id="cv-nationality" type="text" /></label>
+          <label class="field req"><span data-i18n="lbl_country">Country of residence</span><input id="cv-country" type="text" /></label>
+        </div>
+        <label class="field req"><span data-i18n="lbl_phone">Phone / WhatsApp / Telegram</span><input id="cv-phone" type="text" inputmode="tel" data-i18n-ph="ph_phone" placeholder="+380…" /></label>
+        <label class="field req"><span data-i18n="lbl_email">Email</span><input id="cv-email" type="email" placeholder="name@example.com" /></label>
+        <p class="section-label" data-i18n="sec_pro">PROFESSIONAL</p>
+        <label class="field"><span data-i18n="lbl_years">Experience (years)</span><input id="cv-years" class="mono" type="number" min="0" /></label>
         <label class="field"><span data-i18n="lbl_english">English</span><input id="cv-english" type="text" /></label>
         <label class="field"><span data-i18n="lbl_summary">Summary</span><textarea id="cv-summary" rows="4"></textarea></label>
         <label class="field"><span data-i18n="lbl_certs">Certificates (comma-separated)</span><input id="cv-certs" type="text" /></label>

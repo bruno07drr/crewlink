@@ -64,6 +64,10 @@ const I18N = {
     btn_build: 'Build my CV',
     ai_on: 'AI parsing enabled.', ai_off: 'No AI key set — basic text parsing is used.',
     cv_title: 'Your CV', cv_sub: 'Check and edit. This is used to match jobs.',
+    sec_contact: 'CONTACT — REQUIRED (so employers can reply)', sec_pro: 'PROFESSIONAL',
+    lbl_first: 'First name', lbl_last: 'Last name', lbl_nationality: 'Nationality',
+    lbl_country: 'Country of residence', lbl_phone: 'Phone / WhatsApp / Telegram', lbl_email: 'Email',
+    ph_phone: '+380…', t_fill_required: 'Please fill all required contact fields', t_bad_email: 'Enter a valid email',
     lbl_years: 'Experience (years)', lbl_english: 'English', lbl_summary: 'Summary',
     lbl_certs: 'Certificates (comma-separated)', lbl_ranks: 'Ranks', lbl_vessels: 'Vessel types',
     lbl_salary: 'Desired salary from ($/mo)', btn_back: '← Back', btn_save: 'Save & find jobs →',
@@ -114,6 +118,10 @@ const I18N = {
     btn_build: 'Зібрати CV',
     ai_on: 'AI-розбір увімкнено.', ai_off: 'AI-ключ не задано — працює базовий розбір тексту.',
     cv_title: 'Твоє CV', cv_sub: 'Перевір і поправ. Це використовується для підбору вакансій.',
+    sec_contact: 'КОНТАКТИ — ОБОВ’ЯЗКОВО (щоб роботодавець міг відповісти)', sec_pro: 'ПРОФЕСІЙНЕ',
+    lbl_first: 'Ім’я', lbl_last: 'Прізвище', lbl_nationality: 'Громадянство',
+    lbl_country: 'Країна проживання', lbl_phone: 'Телефон / WhatsApp / Telegram', lbl_email: 'Email',
+    ph_phone: '+380…', t_fill_required: 'Заповни всі обов’язкові контактні поля', t_bad_email: 'Введи коректний email',
     lbl_years: 'Стаж (років)', lbl_english: 'Англійська', lbl_summary: 'Підсумок',
     lbl_certs: 'Сертифікати (через кому)', lbl_ranks: 'Посади', lbl_vessels: 'Типи суден',
     lbl_salary: 'Бажана зарплата від ($/міс)', btn_back: '← Назад', btn_save: 'Зберегти і знайти роботу →',
@@ -164,6 +172,10 @@ const I18N = {
     btn_build: 'Собрать CV',
     ai_on: 'AI-разбор включён.', ai_off: 'AI-ключ не задан — работает базовый разбор текста.',
     cv_title: 'Твоё CV', cv_sub: 'Проверь и поправь. Это используется для подбора вакансий.',
+    sec_contact: 'КОНТАКТЫ — ОБЯЗАТЕЛЬНО (чтобы работодатель мог ответить)', sec_pro: 'ПРОФЕССИОНАЛЬНОЕ',
+    lbl_first: 'Имя', lbl_last: 'Фамилия', lbl_nationality: 'Гражданство',
+    lbl_country: 'Страна проживания', lbl_phone: 'Телефон / WhatsApp / Telegram', lbl_email: 'Email',
+    ph_phone: '+380…', t_fill_required: 'Заполни все обязательные контактные поля', t_bad_email: 'Введи корректный email',
     lbl_years: 'Стаж (лет)', lbl_english: 'Английский', lbl_summary: 'Резюме',
     lbl_certs: 'Сертификаты (через запятую)', lbl_ranks: 'Должности', lbl_vessels: 'Типы судов',
     lbl_salary: 'Желаемая зарплата от ($/мес)', btn_back: '← Назад', btn_save: 'Сохранить и найти работу →',
@@ -315,7 +327,13 @@ function renderChips(containerId, catalog, selectedSet) {
 }
 
 function renderCvForm(cv, profile) {
-  $('cv-name').value = cv.name || '';
+  const c = cv.contacts || {};
+  $('cv-first-name').value = cv.first_name || (cv.name || '').trim().split(/\s+/)[0] || '';
+  $('cv-last-name').value = cv.last_name || (cv.name || '').trim().split(/\s+/).slice(1).join(' ') || '';
+  $('cv-nationality').value = cv.nationality || '';
+  $('cv-country').value = cv.country || '';
+  $('cv-phone').value = c.phone || (c.telegram ? '@' + c.telegram : '') || '';
+  $('cv-email').value = c.email || '';
   $('cv-years').value = cv.years || 0;
   $('cv-english').value = cv.english || '';
   $('cv-summary').value = cv.summary || '';
@@ -348,8 +366,34 @@ async function buildCv() {
 }
 
 async function saveCv() {
+  // Required contact/identity fields — an employer must be able to reply.
+  const req = {
+    'cv-first-name': $('cv-first-name').value.trim(),
+    'cv-last-name': $('cv-last-name').value.trim(),
+    'cv-nationality': $('cv-nationality').value.trim(),
+    'cv-country': $('cv-country').value.trim(),
+    'cv-phone': $('cv-phone').value.trim(),
+    'cv-email': $('cv-email').value.trim(),
+  };
+  let missing = false;
+  for (const [id, val] of Object.entries(req)) {
+    const bad = !val;
+    $(id).classList.toggle('invalid', bad);
+    if (bad) missing = true;
+  }
+  if (missing) return toast(t('t_fill_required'));
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(req['cv-email'])) {
+    $('cv-email').classList.add('invalid');
+    return toast(t('t_bad_email'));
+  }
+  const phone = req['cv-phone'];
+  const tg = (phone.match(/@([A-Za-z][A-Za-z0-9_]{4,31})/) || [])[1] || state.me.cv?.contacts?.telegram || '';
   const cv = {
-    name: $('cv-name').value,
+    first_name: req['cv-first-name'],
+    last_name: req['cv-last-name'],
+    name: `${req['cv-first-name']} ${req['cv-last-name']}`.trim(),
+    nationality: req['cv-nationality'],
+    country: req['cv-country'],
     years: Number($('cv-years').value) || 0,
     english: $('cv-english').value,
     summary: $('cv-summary').value,
@@ -358,7 +402,7 @@ async function saveCv() {
     vessels: [...state.vessels],
     regions: [...state.regions],
     salary_min: Number($('cv-salary').value) || 0,
-    contacts: state.me.cv?.contacts || {},
+    contacts: { email: req['cv-email'], phone, telegram: tg },
     shore_roles: state.me.cv?.shore_roles || [],
     shore_summary: state.me.cv?.shore_summary || '',
     raw_text: state.me.cv?.raw_text || '',

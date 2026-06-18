@@ -125,6 +125,10 @@ const CV_SCHEMA = {
   additionalProperties: false,
   properties: {
     name: { type: 'string' },
+    first_name: { type: 'string', description: 'First (given) name if stated, else empty.' },
+    last_name: { type: 'string', description: 'Last (family) name / surname if stated, else empty.' },
+    nationality: { type: 'string', description: 'Nationality if stated (e.g. Ukrainian), else empty.' },
+    country: { type: 'string', description: 'Country of residence if stated, else empty.' },
     summary: { type: 'string', description: 'One-paragraph professional summary, third person.' },
     years: { type: 'integer', description: 'Total years of sea experience.' },
     english: { type: 'string', description: 'English level if stated, else empty.' },
@@ -146,7 +150,7 @@ const CV_SCHEMA = {
       required: ['email', 'phone', 'telegram'],
     },
   },
-  required: ['name', 'summary', 'years', 'english', 'certificates', 'last_vessels', 'ranks', 'vessels', 'shore_roles', 'shore_summary', 'salary_min', 'contacts'],
+  required: ['name', 'first_name', 'last_name', 'nationality', 'country', 'summary', 'years', 'english', 'certificates', 'last_vessels', 'ranks', 'vessels', 'shore_roles', 'shore_summary', 'salary_min', 'contacts'],
 };
 
 function firstText(resp) {
@@ -166,6 +170,7 @@ export async function extractCV(text, name = '', lang = 'en') {
     'Map ranks and vessel types to the provided canonical id lists only. ' +
     'For ranks, include only positions the person has actually held or is clearly qualified for — never add adjacent or junior ranks they did not mention. ' +
     'Also infer shore_roles: onshore jobs this person could realistically move into given their sea experience (even if they did not ask), from the shore id list. ' +
+    'Extract first_name, last_name, nationality, and country of residence if stated; leave empty if not. ' +
     'Be faithful to the text; do not invent certificates or experience. ' +
     `Write the summary and shore_summary in ${langName}.`;
   const allowed =
@@ -208,7 +213,7 @@ export async function draftApplication(cv, vacancy, lang = 'en') {
       system:
         `Write a concise, professional job application message from a seafarer to a crewing recruiter, in ${langName}. ` +
         '4-6 sentences. Mention the position, the seafarer\'s relevant rank/experience and readiness. ' +
-        'Polite, direct, no markdown, ready to send as-is. End with the contact details if provided.',
+        'Polite, direct, no markdown, ready to send as-is. Always end with the applicant\'s full name, nationality, and contact details so the recruiter can reply.',
       messages: [
         {
           role: 'user',
@@ -216,6 +221,7 @@ export async function draftApplication(cv, vacancy, lang = 'en') {
             `Vacancy: ${ranks || vacancy.title}${vessel ? ' on ' + vessel : ''}` +
             `${vacancy.salary ? ', ~$' + vacancy.salary + '/mo' : ''}.\n` +
             `Applicant: ${cv.name || 'Seafarer'}, ${cv.years || '?'} yrs experience. ` +
+            `Nationality: ${cv.nationality || 'n/a'}. Residence: ${cv.country || 'n/a'}. ` +
             `Ranks: ${(cv.ranks || []).map((id) => RANK_LABEL[id] || id).join(', ') || 'n/a'}. ` +
             `Summary: ${cv.summary || ''}. ` +
             `Certificates: ${(cv.certificates || []).join(', ') || 'n/a'}. ` +
@@ -249,6 +255,16 @@ function mergeHeuristic(cv, text, name, lang) {
     telegram: String(c.telegram || h.contacts.telegram || '').replace(/^@/, ''),
   };
   if (!cv.shore_summary) cv.shore_summary = h.shore_summary;
+  // Identity fields: split a full name into first/last if the model didn't.
+  if (!cv.first_name && (cv.name || name)) {
+    const parts = String(cv.name || name).trim().split(/\s+/);
+    cv.first_name = parts[0] || '';
+    if (!cv.last_name) cv.last_name = parts.slice(1).join(' ') || '';
+  }
+  cv.first_name = cv.first_name || '';
+  cv.last_name = cv.last_name || '';
+  cv.nationality = cv.nationality || '';
+  cv.country = cv.country || '';
   return cv;
 }
 
@@ -267,8 +283,13 @@ function heuristicCV(text, name, lang = 'en') {
   const vessels = extractVessels(t);
   const years = yearsM ? Number(yearsM[1]) : 0;
   const shoreRoles = suggestShoreRoles(ranks, t, vessels, years);
+  const nameParts = String(name || '').trim().split(/\s+/).filter(Boolean);
   return {
     name: name || '',
+    first_name: nameParts[0] || '',
+    last_name: nameParts.slice(1).join(' ') || '',
+    nationality: '',
+    country: '',
     summary: t.replace(/\s+/g, ' ').trim().slice(0, 240),
     years,
     english,
