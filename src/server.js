@@ -268,8 +268,13 @@ function computeMatches(uid) {
   }
   const seaT = new Map();
   for (const r of profile.ranks) seaT.set(r, 3);
-  for (const [r, w] of deriveSeaTargets({ shoreRoles: profile.shore_roles })) {
-    if ((seaT.get(r) || 0) < w) seaT.set(r, w);
+  // Reverse (shore→sea) only for a genuine shore worker with NO sea rank. A
+  // seafarer's AI-suggested shore roles must not pull unrelated sea ranks into
+  // their results (e.g. a steward/bartender shouldn't match Officer jobs).
+  if (profile.ranks.length === 0) {
+    for (const [r, w] of deriveSeaTargets({ shoreRoles: profile.shore_roles })) {
+      if ((seaT.get(r) || 0) < w) seaT.set(r, w);
+    }
   }
   const filter = { ...profile, shoreTargets: targetsToArr(shoreT), seaTargets: targetsToArr(seaT) };
 
