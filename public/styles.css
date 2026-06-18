@@ -39,15 +39,20 @@
 html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
   font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif; font-size: 15px; line-height: 1.5; }
 html { background: var(--bg); }
-body { max-width: 480px; margin: 0 auto; min-height: 100vh;
-  padding: var(--safe-top, 0px) 20px calc(env(safe-area-inset-bottom, 16px) + var(--safe-bottom, 0px)); }
+/* Fixed shell: the page itself never scrolls — the header is pinned and only
+   #app scrolls. (A sticky header jitters during momentum scroll in the iOS
+   Telegram WebView; keeping it outside the scroll area makes it rock-solid.) */
+body { max-width: 480px; margin: 0 auto; height: 100vh; height: 100dvh;
+  display: flex; flex-direction: column; overflow: hidden; }
 
 .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 
 /* ---------- header / shell ---------- */
-.topbar { display: flex; align-items: center; justify-content: space-between;
-  padding: 12px 20px 11px; margin: 0 -20px 4px;
-  position: sticky; top: var(--safe-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--border); }
+.topbar { flex: none; display: flex; align-items: center; justify-content: space-between;
+  padding: calc(12px + var(--safe-top, 0px)) 20px 11px;
+  z-index: 5; background: var(--bg); border-bottom: 1px solid var(--border); }
+#app { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 12px 20px calc(env(safe-area-inset-bottom, 16px) + var(--safe-bottom, 0px) + 12px); }
 .brand { display: flex; align-items: center; gap: 9px; }
 .brand .wordmark { font-weight: 600; font-size: 17px; letter-spacing: -0.005em; }
 .brand .wordmark, .brand > svg { cursor: pointer; }

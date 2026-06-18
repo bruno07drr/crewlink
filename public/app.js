@@ -254,6 +254,8 @@ function show(id) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.add('hidden'));
   $(id).classList.remove('hidden');
   currentScreen = id;
+  const app = $('app'); // #app is the scroll container now (fixed shell)
+  if (app) app.scrollTop = 0;
   window.scrollTo(0, 0);
   updateBack();
 }
