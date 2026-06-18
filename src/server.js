@@ -224,17 +224,16 @@ function fitReason(v, profile) {
     const hit = sr.find((id) => targets.some((t) => t.id === id)) || sr.find((id) => profile.shore_roles.includes(id));
     if (!hit) return null;
     const label = SHORE_LABEL[hit] || hit;
-    if (profile.shore_roles.includes(hit)) return label; // role the user already targets
+    if (profile.shore_roles.includes(hit)) return { k: 'role', role: label }; // role the user already targets
     const fromRank = shoreFromRank(hit, profile.ranks);
-    return fromRank ? `${RANK_LABEL[fromRank] || fromRank} → ${label}` : label;
+    return fromRank ? { k: 'move', from: RANK_LABEL[fromRank] || fromRank, to: label } : { k: 'role', role: label };
   }
   const ranks = JSON.parse(v.ranks || '[]');
   // Direct rank match (normal seafarer).
   const direct = ranks.find((id) => profile.ranks.includes(id));
   if (direct) {
-    const bits = [RANK_LABEL[direct] || direct];
-    if (v.vessel && profile.vessels.includes(v.vessel)) bits.push(VESSEL_LABEL[v.vessel] || v.vessel);
-    return bits.join(' · ');
+    const vessel = v.vessel && profile.vessels.includes(v.vessel) ? VESSEL_LABEL[v.vessel] || v.vessel : null;
+    return { k: 'rank', rank: RANK_LABEL[direct] || direct, vessel };
   }
   // Shore→sea transition (user came from a shore role).
   const targets = profile.seaTargets || [];
@@ -242,9 +241,9 @@ function fitReason(v, profile) {
   if (viaRank) {
     const fromShore = seaFromShore(viaRank, profile.shore_roles);
     const label = RANK_LABEL[viaRank] || viaRank;
-    return fromShore ? `${SHORE_LABEL[fromShore] || fromShore} → ${label}` : label;
+    return fromShore ? { k: 'move', from: SHORE_LABEL[fromShore] || fromShore, to: label } : { k: 'rank', rank: label, vessel: null };
   }
-  if (v.salary && profile.salary_min && v.salary >= profile.salary_min) return 'pay ≥ your target';
+  if (v.salary && profile.salary_min && v.salary >= profile.salary_min) return { k: 'salary' };
   return null;
 }
 

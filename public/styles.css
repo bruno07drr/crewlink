@@ -136,6 +136,26 @@ button:disabled { opacity: 0.45; }
   background: transparent; color: var(--muted); border: 1px solid var(--border); }
 .chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 500; }
 .theme-light .chip.on { background: var(--text); color: #fff; border-color: var(--text); }
+.chip.read { cursor: default; background: var(--surface-2); color: var(--text); }
+
+/* ---------- my profile ---------- */
+.prof-head { display: flex; align-items: center; gap: 14px; margin: 4px 0 2px; }
+.prof-avatar { flex: none; width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; font-size: 22px; font-weight: 600; color: var(--accent);
+  background: var(--accent-soft); border: 1px solid var(--accent-bdr); }
+.prof-id h1 { margin: 0; font-size: 20px; line-height: 1.2; }
+.prof-id .subtitle { margin: 3px 0 0; font-size: 13px; }
+.prof-stats { display: flex; gap: 10px; margin: 16px 0 6px; }
+.pstat { flex: 1; text-align: center; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px 8px; }
+.pstat b { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 600; }
+.pstat span { font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.prof-rows { display: flex; flex-direction: column; }
+.prow { display: flex; justify-content: space-between; gap: 14px; padding: 11px 0; font-size: 14px;
+  border-bottom: 1px solid var(--border); }
+.prow span { color: var(--muted); flex: none; }
+.prow b { font-weight: 600; text-align: right; word-break: break-word; }
+.muted-note { color: var(--faint); font-size: 13px; }
 
 /* ---------- welcome / landing ---------- */
 .hero { text-align: center; padding: 20px 0 6px; }

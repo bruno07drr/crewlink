@@ -58,7 +58,7 @@ const I18N = {
   en: {
     story_title: 'Tell us about you',
     story_sub: "Tell us about yourself in your own words — rank, experience, vessel types, certificates, contacts. I'll build your CV and match jobs.",
-    lbl_name: 'Name / nickname', ph_name: 'e.g. Denys K.',
+    lbl_name: 'Name / nickname', ph_name: 'e.g. John Smith', ph_first: 'e.g. John', ph_last: 'e.g. Smith',
     lbl_story: 'About you and your experience',
     ph_story: 'e.g.: 2nd Engineer, 6 years on tankers and bulk carrier. MAN B&W. STCW, COC valid. English Marlins 75. Ready from 15 July, want $7000+. Contact @mynick, mail@example.com',
     btn_build: 'Build my CV',
@@ -80,6 +80,10 @@ const I18N = {
     ai_hint: 'The more detail (ranks, vessels, engines, ports, certificates), the better the matches. Nothing is shared without your tap.',
     lbl_message: 'Your message',
     why_fits: 'Why this fits',
+    fit_rank: 'Matches your rank', fit_role: 'Matches your target role', fit_salary: 'Pay meets your target',
+    prof_eyebrow: 'My profile', prof_years: 'years', prof_alerts: 'Alerts', prof_edit: 'Edit profile',
+    prof_saved_jobs: 'Saved jobs', prof_none: 'Not set', prof_empty: 'Build your profile to see it here.',
+    prof_contact: 'Contact', prof_lang: 'Language', prof_complete: 'Profile complete',
     pass_eyebrow: '★ CrewLink Pass',
     pass_sub: 'Unlock all matches and get new vacancies daily.',
     sort_new: 'Sort · New',
@@ -112,7 +116,7 @@ const I18N = {
   uk: {
     story_title: 'Розкажи про себе',
     story_sub: 'Розкажи про себе вільним текстом — посада, стаж, типи суден, сертифікати, контакти. Я зберу твоє CV і підберу вакансії.',
-    lbl_name: "Ім'я / нік", ph_name: 'Напр. Denys K.',
+    lbl_name: "Ім'я / нік", ph_name: 'напр. Іван Петренко', ph_first: 'напр. Іван', ph_last: 'напр. Петренко',
     lbl_story: 'Про себе та свій досвід',
     ph_story: 'Напр.: 2nd Engineer, 6 років стажу на танкерах і bulk carrier. MAN B&W. STCW, COC дійсні. Англійська — Marlins 75. Готовий з 15 липня, бажано $7000+. Контакт: @mynick, mail@example.com',
     btn_build: 'Зібрати CV',
@@ -134,6 +138,10 @@ const I18N = {
     ai_hint: 'Що більше деталей (посади, судна, двигуни, порти, сертифікати) — то точніший підбір. Нічого не надсилається без твого дотику.',
     lbl_message: 'Твоє повідомлення',
     why_fits: 'Чому підходить',
+    fit_rank: 'Під твою посаду', fit_role: 'Під твою берегову роль', fit_salary: 'Зарплата від твоєї планки',
+    prof_eyebrow: 'Мій профіль', prof_years: 'років', prof_alerts: 'Сповіщення', prof_edit: 'Редагувати профіль',
+    prof_saved_jobs: 'Збережені', prof_none: 'не вказано', prof_empty: 'Створи профіль, щоб побачити його тут.',
+    prof_contact: 'Контакти', prof_lang: 'Мова', prof_complete: 'Профіль заповнено',
     pass_eyebrow: '★ CrewLink Pass',
     pass_sub: 'Відкрий усі збіги та отримуй нові вакансії щодня.',
     sort_new: 'Сорт. · Нові',
@@ -166,7 +174,7 @@ const I18N = {
   ru: {
     story_title: 'Расскажи о себе',
     story_sub: 'Расскажи о себе свободным текстом — должность, стаж, типы судов, сертификаты, контакты. Я соберу твоё CV и подберу вакансии.',
-    lbl_name: 'Имя / ник', ph_name: 'Напр. Denys K.',
+    lbl_name: 'Имя / ник', ph_name: 'напр. Иван Петров', ph_first: 'напр. Иван', ph_last: 'напр. Петров',
     lbl_story: 'О себе и своём опыте',
     ph_story: 'Напр.: 2nd Engineer, 6 лет стажа на танкерах и bulk carrier. MAN B&W. STCW, COC действительны. Английский — Marlins 75. Готов с 15 июля, желательно $7000+. Контакт: @mynick, mail@example.com',
     btn_build: 'Собрать CV',
@@ -188,6 +196,10 @@ const I18N = {
     ai_hint: 'Чем больше деталей (должности, суда, двигатели, порты, сертификаты) — тем точнее подбор. Ничего не отправляется без твоего касания.',
     lbl_message: 'Твоё сообщение',
     why_fits: 'Почему подходит',
+    fit_rank: 'Под твою должность', fit_role: 'Под твою береговую роль', fit_salary: 'Зарплата от твоей планки',
+    prof_eyebrow: 'Мой профиль', prof_years: 'лет', prof_alerts: 'Уведомления', prof_edit: 'Редактировать профиль',
+    prof_saved_jobs: 'Сохранённые', prof_none: 'не указано', prof_empty: 'Создай профиль, чтобы увидеть его здесь.',
+    prof_contact: 'Контакты', prof_lang: 'Язык', prof_complete: 'Профиль заполнен',
     pass_eyebrow: '★ CrewLink Pass',
     pass_sub: 'Открой все совпадения и получай новые вакансии каждый день.',
     sort_new: 'Сорт. · Новые',
@@ -247,7 +259,7 @@ async function api(path, opts = {}) {
 }
 
 let currentScreen = 'screen-story';
-const BACK = { 'screen-story': 'screen-welcome', 'screen-cv': 'screen-story', 'screen-matches': 'screen-welcome' };
+const BACK = { 'screen-story': 'screen-welcome', 'screen-cv': 'screen-story', 'screen-matches': 'screen-welcome', 'screen-profile': 'screen-welcome' };
 const inTelegram = !!(tg && tg.initData);
 
 function show(id) {
@@ -481,6 +493,17 @@ function renderDirections(data) {
       .join('');
 }
 
+// Turn the structured fit hint from the server into a localized, human line.
+function fitText(f) {
+  if (!f) return '';
+  if (typeof f === 'string') return f; // backward safety
+  if (f.k === 'rank') return `${t('fit_rank')}: ${f.rank}${f.vessel ? ', ' + f.vessel : ''}`;
+  if (f.k === 'role') return `${t('fit_role')}: ${f.role}`;
+  if (f.k === 'move') return `${f.from} → ${f.to}`;
+  if (f.k === 'salary') return t('fit_salary');
+  return '';
+}
+
 function vacancyCard(m) {
   const chips = [];
   if (m.vessel) chips.push(`<span class="vchip">${escapeHtml(m.vessel)}</span>`);
@@ -488,7 +511,8 @@ function vacancyCard(m) {
   const vchips = chips.length ? `<div class="vchips">${chips.join('')}</div>` : '';
   const salary = m.salary ? `<div class="salary">$${m.salary.toLocaleString('en-US')}<small>/ MO</small></div>` : '';
   const summary = m.summary ? `<p class="vsum">${escapeHtml(m.summary)}</p>` : '';
-  const why = m.fit ? `<div class="why"><div class="why-eyebrow">${t('why_fits')}</div><p>${escapeHtml(m.fit)}</p></div>` : '';
+  const fitStr = fitText(m.fit);
+  const why = fitStr ? `<div class="why"><div class="why-eyebrow">${t('why_fits')}</div><p>${escapeHtml(fitStr)}</p></div>` : '';
   const star = m.locked ? '' : `<button class="save-btn${m.saved ? ' on' : ''}" data-id="${m.id}" aria-label="Save">${ICON_STAR(m.saved)}</button>`;
   const card = document.createElement('div');
   card.className = 'card' + (m.locked ? ' locked' : '');
@@ -691,9 +715,67 @@ async function setLang(lang) {
   try { await api('/api/lang', { method: 'POST', body: { lang } }); } catch {}
 }
 
+// ---------- my profile ----------
+async function renderProfile() {
+  const me = state.me || {};
+  const cv = me.cv || {};
+  const p = me.profile || { ranks: [], vessels: [], regions: [], salary_min: 0 };
+  const lmap = (cat) => Object.fromEntries((cat || []).map((x) => [x.id, x.label]));
+  const rankL = lmap(me.catalog?.ranks);
+  const vesL = lmap(me.catalog?.vessels);
+  const regL = lmap(me.catalog?.regions);
+
+  const fullName = (cv.name || [cv.first_name, cv.last_name].filter(Boolean).join(' ') || '').trim();
+  $('prof-name').textContent = fullName || t('prof_none');
+  $('prof-avatar').textContent = (fullName || '?').charAt(0).toUpperCase() || '?';
+  const origin = [cv.nationality, cv.country].filter(Boolean).join(' · ');
+  $('prof-origin').textContent = origin;
+  $('prof-origin').style.display = origin ? '' : 'none';
+
+  $('prof-years').textContent = cv.years || 0;
+  $('prof-alerts').textContent = me.notify ? 'On' : 'Off';
+  $('prof-saved').textContent = '…';
+  api('/api/saved').then((s) => ($('prof-saved').textContent = (s.items || []).length)).catch(() => ($('prof-saved').textContent = 0));
+
+  const c = cv.contacts || {};
+  const row = (label, val) => (val ? `<div class="prow"><span>${escapeHtml(label)}</span><b>${escapeHtml(val)}</b></div>` : '');
+  const contact = [
+    row('Email', c.email),
+    row(t('lbl_phone').split('/')[0].trim(), c.phone),
+    c.telegram ? row('Telegram', '@' + String(c.telegram).replace(/^@/, '')) : '',
+  ].filter(Boolean).join('');
+  $('prof-contact').innerHTML = contact || `<div class="prow"><span>${t('prof_none')}</span></div>`;
+
+  const pro = [
+    cv.english ? row(t('lbl_english'), cv.english) : '',
+    p.salary_min ? row(t('lbl_salary').replace(/\s*\(.*$/, ''), '$' + p.salary_min + '/mo') : '',
+    (cv.certificates || []).length ? row(t('lbl_certs').replace(/\s*\(.*$/, ''), cv.certificates.join(', ')) : '',
+  ].filter(Boolean).join('');
+  $('prof-pro').innerHTML = pro;
+
+  const chips = (ids, map) =>
+    (ids || []).length
+      ? (ids).map((id) => `<span class="chip read">${escapeHtml(map[id] || id)}</span>`).join('')
+      : `<span class="muted-note">${t('prof_none')}</span>`;
+  $('prof-ranks').innerHTML = chips(p.ranks, rankL);
+  $('prof-vessels').innerHTML = chips(p.vessels, vesL);
+  $('prof-regions').innerHTML = chips(p.regions, regL);
+  $('prof-regions-wrap').style.display = (p.regions || []).length ? '' : 'none';
+}
+
 // ---------- wiring ----------
 $('buildCv').onclick = buildCv;
 $('saveCv').onclick = saveCv;
+$('profileBtn').onclick = async () => {
+  if (currentScreen !== 'screen-profile') BACK['screen-profile'] = currentScreen;
+  await renderProfile();
+  show('screen-profile');
+};
+$('editProfile').onclick = () => {
+  if (state.hasCv) { renderCvForm(state.me.cv || {}, state.me.profile); show('screen-cv'); }
+  else show('screen-story');
+};
+$('profSaved').onclick = () => loadSaved();
 
 const storyEl = $('story');
 const storyCount = $('storyCount');
