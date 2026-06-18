@@ -334,10 +334,11 @@ async function buildCv() {
   if (text.length < 10) return toast(t('t_more_story'));
   loading(true);
   try {
-    const { cv } = await api('/api/cv/extract', { method: 'POST', body: { text, name: $('name').value } });
+    const { cv, profile } = await api('/api/cv/extract', { method: 'POST', body: { text, name: $('name').value } });
     state.me.cv = cv;
+    if (profile) state.me.profile = profile;
     state.hasCv = true;
-    renderCvForm(cv, null);
+    renderCvForm(cv, profile); // pass the extracted profile so rank/vessel chips show (and survive Save)
     show('screen-cv');
   } catch {
     toast(t('t_parse_err'));

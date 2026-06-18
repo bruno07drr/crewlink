@@ -95,7 +95,10 @@ export function createServer(bot) {
     const name = String(req.body?.name || req.tgUser.first_name || '');
     const cv = await extractCV(text, name, getUser(req.uid).lang);
     persistCv(req.uid, cv);
-    res.json({ cv: getCv(req.uid) });
+    // Return the profile too: ranks/vessels/shore_roles/regions/salary live there,
+    // not in the CV text row — the review screen needs them, or a Save would
+    // send back empty arrays and wipe the just-extracted profile.
+    res.json({ cv: getCv(req.uid), profile: getProfile(req.uid) });
   });
 
   // Save an edited CV (and derived matching profile).
