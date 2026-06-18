@@ -310,20 +310,19 @@ function buildWebSearch(profile) {
   const shoreKw = profile.shore_roles[0] || topTarget(profile.shoreTargets);
   const seaKw = profile.ranks[0] || topTarget(profile.seaTargets);
   const clean = (id, map) => (id && map[id] ? map[id].replace(/\s*[/(].*$/, '').trim() : '');
-  let q;
+  const region = (profile.regions && profile.regions[0] && REGION_LABEL[profile.regions[0]]) || '';
+  // Land-transferable keyword for sea trades with no maritime shore role, so a
+  // bartender ashore searches real hospitality openings (in their region or
+  // worldwide), not "maritime".
+  const LAND_KW = { steward: 'bartender hospitality', cook: 'chef cook' };
+  let base;
   if (profile.mode === 'shore') {
-    if (shoreKw) {
-      q = encodeURIComponent(clean(shoreKw, SHORE_LABEL));
-    } else {
-      // No maritime shore role — search the person's actual trade in a port.
-      const kw = clean(seaKw, RANK_LABEL) || 'maritime';
-      q = encodeURIComponent(`${kw} port`);
-    }
+    base = shoreKw ? clean(shoreKw, SHORE_LABEL) : LAND_KW[seaKw] || clean(seaKw, RANK_LABEL) || 'maritime';
   } else {
     const kw = clean(seaKw, RANK_LABEL) || 'seafarer';
-    const cruise = seaKw === 'steward' || seaKw === 'cook'; // bar/catering → cruise
-    q = encodeURIComponent(cruise ? `${kw} cruise ship` : `${kw} maritime`);
+    base = seaKw === 'steward' || seaKw === 'cook' ? `${kw} cruise ship` : `${kw} maritime`;
   }
+  const q = encodeURIComponent(region ? `${base} ${region}` : base);
   return [
     { name: 'LinkedIn', url: `https://www.linkedin.com/jobs/search/?keywords=${q}` },
     { name: 'Indeed', url: `https://www.indeed.com/jobs?q=${q}` },
