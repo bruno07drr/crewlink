@@ -529,17 +529,6 @@ function renderDirections(data) {
       .join('');
 }
 
-// Turn the structured fit hint from the server into a localized, human line.
-function fitText(f) {
-  if (!f) return '';
-  if (typeof f === 'string') return f; // backward safety
-  if (f.k === 'rank') return `${t('fit_rank')}: ${f.rank}${f.vessel ? ', ' + f.vessel : ''}`;
-  if (f.k === 'role') return `${t('fit_role')}: ${f.role}`;
-  if (f.k === 'move') return `${f.from} → ${f.to}`;
-  if (f.k === 'salary') return t('fit_salary');
-  return '';
-}
-
 function vacancyCard(m) {
   const chips = [];
   if (m.vessel) chips.push(`<span class="vchip">${escapeHtml(m.vessel)}</span>`);
@@ -547,8 +536,6 @@ function vacancyCard(m) {
   const vchips = chips.length ? `<div class="vchips">${chips.join('')}</div>` : '';
   const salary = m.salary ? `<div class="salary">$${m.salary.toLocaleString('en-US')}<small>/ MO</small></div>` : '';
   const summary = m.summary ? `<p class="vsum">${escapeHtml(m.summary)}</p>` : '';
-  const fitStr = fitText(m.fit);
-  const why = fitStr ? `<div class="why"><div class="why-eyebrow">${t('why_fits')}</div><p>${escapeHtml(fitStr)}</p></div>` : '';
   const star = m.locked ? '' : `<button class="save-btn${m.saved ? ' on' : ''}" data-id="${m.id}" aria-label="Save">${ICON_STAR(m.saved)}</button>`;
   const card = document.createElement('div');
   card.className = 'card' + (m.locked ? ' locked' : '');
@@ -560,7 +547,6 @@ function vacancyCard(m) {
         ${salary}
       </div>
       ${summary}
-      ${why}
       <div class="meta-row">
         <span class="posted">${m.posted ? escapeHtml(m.posted) : ''}</span>
         <span class="source-tag">${escapeHtml(m.source)}</span>
