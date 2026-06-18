@@ -84,6 +84,15 @@ const I18N = {
     prof_eyebrow: 'My profile', prof_years: 'years', prof_alerts: 'Alerts', prof_edit: 'Edit profile',
     prof_saved_jobs: 'Saved jobs', prof_none: 'Not set', prof_empty: 'Build your profile to see it here.',
     prof_contact: 'Contact', prof_lang: 'Language', prof_complete: 'Profile complete',
+    terms_eyebrow: 'Terms', terms_title: 'Terms & data consent',
+    terms_intro: 'By building your profile you agree to the points below. Read them, then tick the box to continue.',
+    terms_p1: 'Data you provide (name, nationality, country, contacts and professional details) is processed by CrewLink only to match you with vacancies and to prepare applications you choose to send.',
+    terms_p2: 'Your details are shared with a recruiter or employer only when you tap to send an application. We do not sell your data.',
+    terms_p3: 'CrewLink is an aggregator: it gathers vacancies from third-party sources and links to the original. We are not the employer or recruiter and do not guarantee the accuracy, availability or legitimacy of any vacancy, nor are we responsible for the actions or decisions of third parties.',
+    terms_p4: 'Employment through CrewLink is free. Never pay anyone to get a job and always verify the recruiter independently.',
+    terms_p5: 'You may edit or request deletion of your data at any time.',
+    terms_consent: 'I agree to the processing of my personal data and accept the Terms.',
+    terms_open: 'Read the Terms', t_consent: 'Please accept the Terms to continue',
     pass_eyebrow: '★ CrewLink Pass',
     pass_sub: 'Unlock all matches and get new vacancies daily.',
     sort_new: 'Sort · New',
@@ -142,6 +151,15 @@ const I18N = {
     prof_eyebrow: 'Мій профіль', prof_years: 'років', prof_alerts: 'Сповіщення', prof_edit: 'Редагувати профіль',
     prof_saved_jobs: 'Збережені', prof_none: 'не вказано', prof_empty: 'Створи профіль, щоб побачити його тут.',
     prof_contact: 'Контакти', prof_lang: 'Мова', prof_complete: 'Профіль заповнено',
+    terms_eyebrow: 'Умови', terms_title: 'Умови та згода на обробку даних',
+    terms_intro: 'Створюючи профіль, ти погоджуєшся з пунктами нижче. Прочитай їх і постав галочку, щоб продовжити.',
+    terms_p1: "Дані, які ти вказуєш (ім'я, громадянство, країна, контакти та професійні відомості), обробляються CrewLink лише для підбору вакансій і підготовки відгуків, які ти сам вирішиш надіслати.",
+    terms_p2: 'Твої дані передаються рекрутеру або роботодавцю лише коли ти сам натискаєш «надіслати відгук». Ми не продаємо твої дані.',
+    terms_p3: 'CrewLink — агрегатор: збирає вакансії зі сторонніх джерел і дає посилання на оригінал. Ми не є роботодавцем чи рекрутером, не гарантуємо точність, актуальність і достовірність вакансій і не відповідаємо за дії та рішення третіх осіб.',
+    terms_p4: 'Працевлаштування через CrewLink безкоштовне. Ніколи не плати за отримання роботи і завжди самостійно перевіряй рекрутера.',
+    terms_p5: 'Ти можеш будь-коли змінити або запросити видалення своїх даних.',
+    terms_consent: 'Я погоджуюсь на обробку моїх персональних даних і приймаю Умови.',
+    terms_open: 'Читати умови', t_consent: 'Прийми умови, щоб продовжити',
     pass_eyebrow: '★ CrewLink Pass',
     pass_sub: 'Відкрий усі збіги та отримуй нові вакансії щодня.',
     sort_new: 'Сорт. · Нові',
@@ -200,6 +218,15 @@ const I18N = {
     prof_eyebrow: 'Мой профиль', prof_years: 'лет', prof_alerts: 'Уведомления', prof_edit: 'Редактировать профиль',
     prof_saved_jobs: 'Сохранённые', prof_none: 'не указано', prof_empty: 'Создай профиль, чтобы увидеть его здесь.',
     prof_contact: 'Контакты', prof_lang: 'Язык', prof_complete: 'Профиль заполнен',
+    terms_eyebrow: 'Условия', terms_title: 'Условия и согласие на обработку данных',
+    terms_intro: 'Создавая профиль, ты соглашаешься с пунктами ниже. Прочитай их и поставь галочку, чтобы продолжить.',
+    terms_p1: 'Данные, которые ты указываешь (имя, гражданство, страна, контакты и профессиональные сведения), обрабатываются CrewLink только для подбора вакансий и подготовки откликов, которые ты сам решишь отправить.',
+    terms_p2: 'Твои данные передаются рекрутёру или работодателю только когда ты сам нажимаешь «отправить отклик». Мы не продаём твои данные.',
+    terms_p3: 'CrewLink — агрегатор: собирает вакансии из сторонних источников и даёт ссылку на оригинал. Мы не являемся работодателем или рекрутёром, не гарантируем точность, актуальность и достоверность вакансий и не отвечаем за действия и решения третьих лиц.',
+    terms_p4: 'Трудоустройство через CrewLink бесплатное. Никогда не плати за получение работы и всегда самостоятельно проверяй рекрутёра.',
+    terms_p5: 'Ты можешь в любой момент изменить или запросить удаление своих данных.',
+    terms_consent: 'Я согласен на обработку моих персональных данных и принимаю Условия.',
+    terms_open: 'Читать условия', t_consent: 'Прими условия, чтобы продолжить',
     pass_eyebrow: '★ CrewLink Pass',
     pass_sub: 'Открой все совпадения и получай новые вакансии каждый день.',
     sort_new: 'Сорт. · Новые',
@@ -259,7 +286,7 @@ async function api(path, opts = {}) {
 }
 
 let currentScreen = 'screen-story';
-const BACK = { 'screen-story': 'screen-welcome', 'screen-cv': 'screen-story', 'screen-matches': 'screen-welcome', 'screen-profile': 'screen-welcome' };
+const BACK = { 'screen-story': 'screen-welcome', 'screen-cv': 'screen-story', 'screen-matches': 'screen-welcome', 'screen-profile': 'screen-welcome', 'screen-terms': 'screen-cv' };
 const inTelegram = !!(tg && tg.initData);
 
 function show(id) {
@@ -315,13 +342,10 @@ async function init() {
   applyI18n();
   setToggle(state.mode);
   $('premiumBadge').classList.add('hidden'); // app is free for everyone right now
-  if (state.me.cv) {
-    renderCvForm(state.me.cv, state.me.profile);
-    loadMatches();
-  } else {
-    if (state.me.name) $('name').value = state.me.name;
-    show('screen-welcome');
-  }
+  // Always open on the home (welcome) screen, even for returning users.
+  if (state.me.cv) renderCvForm(state.me.cv, state.me.profile);
+  else if (state.me.name) $('name').value = state.me.name;
+  show('screen-welcome');
 }
 
 // ---------- CV ----------
@@ -359,6 +383,12 @@ function renderCvForm(cv, profile) {
   renderChips('cv-ranks', state.me.catalog.ranks, state.ranks);
   renderChips('cv-vessels', state.me.catalog.vessels, state.vessels);
   renderChips('cv-regions', state.me.catalog.regions, state.regions);
+  // Pre-check consent if it was already given (so editing doesn't re-ask).
+  const consent = $('cv-consent');
+  if (consent) {
+    consent.checked = !!cv.consent_at;
+    $('consentRow').classList.remove('invalid');
+  }
 }
 
 async function buildCv() {
@@ -400,6 +430,10 @@ async function saveCv() {
     $('cv-email').classList.add('invalid');
     return toast(t('t_bad_email'));
   }
+  if (!$('cv-consent').checked) {
+    $('consentRow').classList.add('invalid');
+    return toast(t('t_consent'));
+  }
   const phone = req['cv-phone'];
   const tg = (phone.match(/@([A-Za-z][A-Za-z0-9_]{4,31})/) || [])[1] || state.me.cv?.contacts?.telegram || '';
   const cv = {
@@ -420,6 +454,8 @@ async function saveCv() {
     shore_roles: state.me.cv?.shore_roles || [],
     shore_summary: state.me.cv?.shore_summary || '',
     raw_text: state.me.cv?.raw_text || '',
+    consent: true,
+    consent_at: state.me.cv?.consent_at || undefined,
   };
   loading(true);
   try {
@@ -776,6 +812,8 @@ $('editProfile').onclick = () => {
   else show('screen-story');
 };
 $('profSaved').onclick = () => loadSaved();
+$('termsLink').onclick = (e) => { e.preventDefault(); show('screen-terms'); };
+$('termsBack').onclick = () => show('screen-cv');
 
 const storyEl = $('story');
 const storyCount = $('storyCount');

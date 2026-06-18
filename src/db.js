@@ -102,6 +102,8 @@ for (const sql of [
   "ALTER TABLE cv ADD COLUMN last_name TEXT NOT NULL DEFAULT ''",
   "ALTER TABLE cv ADD COLUMN nationality TEXT NOT NULL DEFAULT ''",
   "ALTER TABLE cv ADD COLUMN country TEXT NOT NULL DEFAULT ''",
+  // Timestamp when the user accepted the Terms / data-processing consent.
+  "ALTER TABLE cv ADD COLUMN consent_at TEXT",
 ]) {
   try {
     db.exec(sql);
@@ -418,13 +420,13 @@ export function stats() {
 // ---------- CV ----------
 const _getCv = db.prepare('SELECT * FROM cv WHERE user_id = ?');
 const _upsertCv = db.prepare(`
-  INSERT INTO cv (user_id, name, first_name, last_name, nationality, country, summary, years, english, certificates, last_vessels, contacts, shore_summary, raw_text, updated_at)
-  VALUES (@user_id, @name, @first_name, @last_name, @nationality, @country, @summary, @years, @english, @certificates, @last_vessels, @contacts, @shore_summary, @raw_text, datetime('now'))
+  INSERT INTO cv (user_id, name, first_name, last_name, nationality, country, summary, years, english, certificates, last_vessels, contacts, shore_summary, raw_text, consent_at, updated_at)
+  VALUES (@user_id, @name, @first_name, @last_name, @nationality, @country, @summary, @years, @english, @certificates, @last_vessels, @contacts, @shore_summary, @raw_text, @consent_at, datetime('now'))
   ON CONFLICT(user_id) DO UPDATE SET
     name=@name, first_name=@first_name, last_name=@last_name, nationality=@nationality, country=@country,
     summary=@summary, years=@years, english=@english,
     certificates=@certificates, last_vessels=@last_vessels, contacts=@contacts,
-    shore_summary=@shore_summary, raw_text=@raw_text, updated_at=datetime('now')
+    shore_summary=@shore_summary, raw_text=@raw_text, consent_at=@consent_at, updated_at=datetime('now')
 `);
 export function getCv(uid) {
   const r = _getCv.get(uid);
@@ -435,6 +437,7 @@ export function getCv(uid) {
     last_name: r.last_name || '',
     nationality: r.nationality || '',
     country: r.country || '',
+    consent_at: r.consent_at || null,
     summary: r.summary,
     years: r.years,
     english: r.english,
@@ -448,6 +451,8 @@ export function getCv(uid) {
 export function saveCv(uid, cv) {
   const first = cv.first_name || '';
   const last = cv.last_name || '';
+  // Stamp consent the first time it's given; preserve the original timestamp after.
+  const consentAt = cv.consent_at || (cv.consent ? new Date().toISOString() : null);
   _upsertCv.run({
     user_id: uid,
     name: cv.name || [first, last].filter(Boolean).join(' ') || '',
@@ -455,6 +460,7 @@ export function saveCv(uid, cv) {
     last_name: last,
     nationality: cv.nationality || '',
     country: cv.country || '',
+    consent_at: consentAt,
     summary: cv.summary || '',
     years: Number(cv.years) || 0,
     english: cv.english || '',

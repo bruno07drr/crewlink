@@ -140,6 +140,10 @@
         <div class="field"><span data-i18n="lbl_vessels">Vessel types</span><div id="cv-vessels" class="chips"></div></div>
         <div class="field"><span data-i18n="lbl_regions">Preferred regions (optional)</span><div id="cv-regions" class="chips"></div></div>
         <label class="field"><span data-i18n="lbl_salary">Desired salary from ($/mo)</span><input id="cv-salary" class="mono" type="number" min="0" /></label>
+        <label class="consent" id="consentRow">
+          <input type="checkbox" id="cv-consent" />
+          <span><span data-i18n="terms_consent">I agree to the processing of my personal data and accept the Terms.</span> <a id="termsLink" data-i18n="terms_open">Read the Terms</a></span>
+        </label>
         <div class="row">
           <button id="backToStory" class="ghost" data-i18n="btn_back">← Back</button>
           <button id="saveCv" class="primary" data-i18n="btn_save">Save &amp; find jobs →</button>
@@ -198,6 +202,21 @@
         <div class="field" id="prof-regions-wrap"><span data-i18n="lbl_regions">Preferred regions (optional)</span><div id="prof-regions" class="chips read"></div></div>
         <button id="editProfile" class="primary full" data-i18n="prof_edit">Edit profile</button>
         <button id="profSaved" class="ghost full" data-i18n="prof_saved_jobs">Saved jobs</button>
+      </section>
+
+      <!-- Screen: terms & data consent -->
+      <section id="screen-terms" class="screen hidden">
+        <p class="eyebrow" data-i18n="terms_eyebrow">Terms</p>
+        <h1 data-i18n="terms_title">Terms &amp; data consent</h1>
+        <p class="subtitle" data-i18n="terms_intro">By building your profile you agree to the points below.</p>
+        <div class="terms-body">
+          <p data-i18n="terms_p1">Data you provide is processed only to match you with vacancies and prepare applications you choose to send.</p>
+          <p data-i18n="terms_p2">Your details are shared with a recruiter or employer only when you tap to send an application. We do not sell your data.</p>
+          <p data-i18n="terms_p3">CrewLink is an aggregator: it gathers vacancies from third-party sources and links to the original. We are not the employer or recruiter and do not guarantee the accuracy, availability or legitimacy of any vacancy, nor are we responsible for the actions or decisions of third parties.</p>
+          <p data-i18n="terms_p4">Employment through CrewLink is free. Never pay anyone to get a job and always verify the recruiter independently.</p>
+          <p data-i18n="terms_p5">You may edit or request deletion of your data at any time.</p>
+        </div>
+        <button id="termsBack" class="primary full" data-i18n="btn_back">← Back</button>
       </section>
     </main>
 
