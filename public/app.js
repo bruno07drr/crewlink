@@ -58,7 +58,7 @@ const I18N = {
   en: {
     story_title: 'Tell us about you',
     story_sub: "Tell us about yourself in your own words — rank, experience, vessel types, certificates, contacts. I'll build your CV and match jobs.",
-    lbl_name: 'Name / nickname', ph_name: 'e.g. John Smith', ph_first: 'e.g. John', ph_last: 'e.g. Smith',
+    lbl_name: 'Your name', ph_name: 'e.g. John Smith', ph_first: 'e.g. John', ph_last: 'e.g. Smith',
     lbl_story: 'About you and your experience',
     ph_story: 'e.g.: 2nd Engineer, 6 years on tankers and bulk carrier. MAN B&W. STCW, COC valid. English Marlins 75. Ready from 15 July, want $7000+. Contact @mynick, mail@example.com',
     btn_build: 'Build my CV',
@@ -116,7 +116,7 @@ const I18N = {
   uk: {
     story_title: 'Розкажи про себе',
     story_sub: 'Розкажи про себе вільним текстом — посада, стаж, типи суден, сертифікати, контакти. Я зберу твоє CV і підберу вакансії.',
-    lbl_name: "Ім'я / нік", ph_name: 'напр. Іван Петренко', ph_first: 'напр. Іван', ph_last: 'напр. Петренко',
+    lbl_name: "Твоє ім'я", ph_name: 'напр. Іван Петренко', ph_first: 'напр. Іван', ph_last: 'напр. Петренко',
     lbl_story: 'Про себе та свій досвід',
     ph_story: 'Напр.: 2nd Engineer, 6 років стажу на танкерах і bulk carrier. MAN B&W. STCW, COC дійсні. Англійська — Marlins 75. Готовий з 15 липня, бажано $7000+. Контакт: @mynick, mail@example.com',
     btn_build: 'Зібрати CV',
@@ -174,7 +174,7 @@ const I18N = {
   ru: {
     story_title: 'Расскажи о себе',
     story_sub: 'Расскажи о себе свободным текстом — должность, стаж, типы судов, сертификаты, контакты. Я соберу твоё CV и подберу вакансии.',
-    lbl_name: 'Имя / ник', ph_name: 'напр. Иван Петров', ph_first: 'напр. Иван', ph_last: 'напр. Петров',
+    lbl_name: 'Твоё имя', ph_name: 'напр. Иван Петров', ph_first: 'напр. Иван', ph_last: 'напр. Петров',
     lbl_story: 'О себе и своём опыте',
     ph_story: 'Напр.: 2nd Engineer, 6 лет стажа на танкерах и bulk carrier. MAN B&W. STCW, COC действительны. Английский — Marlins 75. Готов с 15 июля, желательно $7000+. Контакт: @mynick, mail@example.com',
     btn_build: 'Собрать CV',
