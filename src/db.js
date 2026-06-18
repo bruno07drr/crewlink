@@ -302,7 +302,8 @@ export function matchesRow(row, filter) {
     }
     if (filter.vessels?.length && !(row.vessel && filter.vessels.includes(row.vessel))) return false;
   }
-  if (filter.regions?.length && !(row.region && filter.regions.includes(row.region))) return false;
+  // Region is NOT a hard filter — seafarers join ships in any region. It only
+  // ranks matching-region vacancies higher (scoreRow), so your region shows first.
   return true;
 }
 

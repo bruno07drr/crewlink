@@ -267,16 +267,16 @@ function computeMatches(uid) {
 
   const hasCv = !!cv;
   const vesselsN = (profile.vessels || []).length;
-  const regionsN = (profile.regions || []).length;
-  // Search by ANY criterion the user set — rank/role, vessel type, or region.
-  //  • shore mode needs a role or region — never dump "all shore" blindly.
+  // Search runs on a HARD criterion — rank/role or vessel type. Region is not a
+  // filter (it only sorts), so region alone must not dump every vacancy.
+  //  • shore mode needs a role — never dump "all shore" blindly.
   //  • sea mode with no profile at all = open browse of the latest sea jobs.
-  //  • sea mode with a CV but no criterion at all = 0 (don't show unrelated jobs).
+  //  • sea mode with a CV but no rank/vessel = 0 (don't show unrelated jobs).
   let total = 0;
   let items = [];
   if (profile.mode === 'shore') {
-    if (shoreT.size > 0 || regionsN) ({ total, items } = findVacancies(filter, 60, 0));
-  } else if (seaT.size > 0 || vesselsN || regionsN || !hasCv) {
+    if (shoreT.size > 0) ({ total, items } = findVacancies(filter, 60, 0));
+  } else if (seaT.size > 0 || vesselsN || !hasCv) {
     ({ total, items } = findVacancies(filter, 60, 0));
   }
 
