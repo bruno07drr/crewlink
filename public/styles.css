@@ -168,7 +168,9 @@ button:disabled { opacity: 0.45; }
 /* ---------- welcome / landing ---------- */
 .hero { text-align: center; padding: 20px 0 6px; }
 .hero-logo { color: var(--text); }
-.hero h1 { font-size: 24px; margin: 8px 0 8px; }
+.hub-tag { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--accent); margin: 10px 0 0; }
+.hero h1 { font-size: 24px; margin: 6px 0 8px; }
 .hero .subtitle { margin: 0 auto; max-width: 360px; }
 .dir-cards { display: flex; gap: 12px; margin: 20px 0; }
 .dir-card { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
