@@ -4,7 +4,7 @@
 const DICT = {
   uk: {
     welcome:
-      '⚓️ <b>CrewLink</b> — робота в усій морській сфері: у морі, в порту й на березі.\n\nКонтракти на судна, портова й термінальна робота, берегові посади, офшор, кейтеринг — збираю з багатьох джерел і підбираю саме під тебе. Розкажи про себе — і я складу твоє CV та знайду відповідні вакансії з прямими посиланнями.',
+      '⚓️ <b>CrewLink</b> — робота в усій морській сфері: у морі, в порту й на березі.\n\nКонтракти на судна, портова й термінальна робота, берегові посади, офшор, кейтеринг — збираю з багатьох джерел і підбираю саме під тебе. Розкажи про себе — і я складу твій профіль та знайду відповідні вакансії з прямими посиланнями.',
     menu_find: '🔎 Знайти вакансії',
     menu_profile: '⚙️ Мій профіль',
     menu_subs: '🔔 Сповіщення',
@@ -52,7 +52,7 @@ const DICT = {
   },
   en: {
     welcome:
-      '⚓️ <b>CrewLink</b> — jobs across the whole maritime world: at sea, in port, and ashore.\n\nVessel contracts, port & terminal work, shore-based roles, offshore, catering — gathered from many sources and matched to you. Tell me about yourself and I will build your CV and find roles that fit, with direct links to apply.',
+      '⚓️ <b>CrewLink</b> — jobs across the whole maritime world: at sea, in port, and ashore.\n\nVessel contracts, port & terminal work, shore-based roles, offshore, catering — gathered from many sources and matched to you. Tell me about yourself and I will build your profile and find roles that fit, with direct links to apply.',
     menu_find: '🔎 Find jobs',
     menu_profile: '⚙️ My profile',
     menu_subs: '🔔 Alerts',
@@ -100,7 +100,7 @@ const DICT = {
   },
   ru: {
     welcome:
-      '⚓️ <b>CrewLink</b> — работа во всей морской сфере: в море, в порту и на берегу.\n\nКонтракты на суда, портовая и терминальная работа, береговые должности, офшор, кейтеринг — собираю из многих источников и подбираю под тебя. Расскажи о себе — и я соберу твоё CV и найду подходящие вакансии с прямыми ссылками.',
+      '⚓️ <b>CrewLink</b> — работа во всей морской сфере: в море, в порту и на берегу.\n\nКонтракты на суда, портовая и терминальная работа, береговые должности, офшор, кейтеринг — собираю из многих источников и подбираю под тебя. Расскажи о себе — и я соберу твой профиль и найду подходящие вакансии с прямыми ссылками.',
     menu_find: '🔎 Найти вакансии',
     menu_profile: '⚙️ Мой профиль',
     menu_subs: '🔔 Уведомления',

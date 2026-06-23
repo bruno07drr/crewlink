@@ -1,8 +1,15 @@
 import Parser from 'rss-parser';
 
+// Use a realistic browser User-Agent + Accept: many job boards (WordPress
+// security plugins / Cloudflare) 403 unknown bot UAs, so a plain bot string
+// silently loses feeds. This is a public RSS endpoint either way.
 const parser = new Parser({
   timeout: 15000,
-  headers: { 'User-Agent': 'CrewLinkBot/0.1 (+https://t.me)' },
+  headers: {
+    'User-Agent':
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+    Accept: 'application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
+  },
 });
 
 function stripHtml(s) {

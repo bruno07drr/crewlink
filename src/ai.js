@@ -4,7 +4,7 @@ import {
   RANKS, VESSELS, SHORE_ROLES, REGIONS,
   RANK_LABEL, VESSEL_LABEL, SHORE_LABEL,
   extractRanks, extractVessel, extractVessels, extractSalary, extractShoreRoles, extractRegion,
-  deriveShoreTargets, classifyKind,
+  deriveShoreTargets, classifyKind, extractEntry,
 } from './extract.js';
 import { extractContacts } from './contacts.js';
 
@@ -32,9 +32,10 @@ const TAG_SCHEMA = {
     vessels: { type: 'array', items: { type: 'string', enum: VESSEL_IDS }, description: 'Vessel type(s) involved.' },
     shore_roles: { type: 'array', items: { type: 'string', enum: SHORE_IDS }, description: 'Shore role(s) the posting is for (shore jobs).' },
     region: { type: 'string', enum: [...REGION_IDS, 'none'], description: 'Coarse region, or "none".' },
+    entry: { type: 'boolean', description: 'true if the posting welcomes candidates with NO or MINIMAL experience in the rank — a first contract in a position, a step-up ("на повышение"), trainee/cadet, or "no experience required". false if it demands prior experience in that rank.' },
     summary: { type: 'string', description: 'One short plain-English sentence: what this job actually is.' },
   },
-  required: ['kind', 'ranks', 'vessels', 'shore_roles', 'region', 'summary'],
+  required: ['kind', 'ranks', 'vessels', 'shore_roles', 'region', 'entry', 'summary'],
 };
 
 const TAG_SYSTEM =
@@ -61,6 +62,7 @@ function heuristicTags(text) {
     vessel: vessels[0] || extractVessel(t) || null,
     shoreRoles: kind === 'shore' ? extractShoreRoles(t) : [],
     region: extractRegion(t),
+    entry: extractEntry(t),
     summary: '',
   };
 }
@@ -78,6 +80,7 @@ function mergeTags(ai, base) {
     vessel: vessels[0] || base.vessel || null,
     shoreRoles,
     region: ai.region && ai.region !== 'none' ? ai.region : base.region,
+    entry: !!(ai.entry || base.entry),
     summary: (ai.summary || base.summary || '').trim(),
   };
 }
@@ -160,7 +163,7 @@ function firstText(resp) {
 
 // Turn a seafarer's free-text story into a structured CV. Falls back to the
 // regex extractors when no API key is configured.
-const LANG_NAME = { en: 'English', uk: 'Ukrainian', ru: 'Russian' };
+const LANG_NAME = { en: 'English', uk: 'Ukrainian', ru: 'Russian', de: 'German' };
 
 export async function extractCV(text, name = '', lang = 'en') {
   if (!client) return heuristicCV(text, name, lang);
@@ -206,7 +209,7 @@ export async function draftApplication(cv, vacancy, lang = 'en') {
   const ranks = JSON.parse(vacancy.ranks || '[]').map((id) => RANK_LABEL[id] || id).join(', ');
   const vessel = vacancy.vessel ? VESSEL_LABEL[vacancy.vessel] || vacancy.vessel : '';
   if (!client) return heuristicMessage(cv, ranks, vessel, lang);
-  const langName = { uk: 'Ukrainian', en: 'English', ru: 'Russian' }[lang] || 'English';
+  const langName = { uk: 'Ukrainian', en: 'English', ru: 'Russian', de: 'German' }[lang] || 'English';
   try {
     const resp = await client.messages.create({
       model: AI_MODEL,

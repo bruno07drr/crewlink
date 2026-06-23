@@ -16,21 +16,21 @@
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12 4 6 10l6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
         <svg width="26" height="26" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-          <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="2" opacity="0.55" />
-          <circle cx="50" cy="50" r="34" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="0.2 4" stroke-linecap="round" opacity="0.3" />
-          <g fill="currentColor" opacity="0.45">
-            <polygon points="66.97,33.03 50,43 57,50" />
-            <polygon points="66.97,66.97 57,50 50,57" />
-            <polygon points="33.03,66.97 50,57 43,50" />
-            <polygon points="33.03,33.03 43,50 50,43" />
+          <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-width="2" opacity="0.55" />
+          <circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="0.5 4.5" stroke-linecap="round" opacity="0.3" />
+          <g fill="currentColor">
+            <polygon points="50,50 71.2,28.8 55,55" opacity="0.42" /><polygon points="50,50 71.2,28.8 45,45" opacity="0.22" />
+            <polygon points="50,50 71.2,71.2 45,55" opacity="0.42" /><polygon points="50,50 71.2,71.2 55,45" opacity="0.22" />
+            <polygon points="50,50 28.8,71.2 45,45" opacity="0.42" /><polygon points="50,50 28.8,71.2 55,55" opacity="0.22" />
+            <polygon points="50,50 28.8,28.8 55,45" opacity="0.42" /><polygon points="50,50 28.8,28.8 45,55" opacity="0.22" />
           </g>
           <g fill="currentColor">
-            <polygon points="90,50 54.95,45.05 54.95,54.95" />
-            <polygon points="50,90 54.95,54.95 45.05,54.95" />
-            <polygon points="10,50 45.05,54.95 45.05,45.05" />
+            <polygon points="50,50 92,50 50,59" /><polygon points="50,50 92,50 50,41" opacity="0.5" />
+            <polygon points="50,50 50,92 41,50" /><polygon points="50,50 50,92 59,50" opacity="0.5" />
+            <polygon points="50,50 8,50 50,41" /><polygon points="50,50 8,50 50,59" opacity="0.5" />
           </g>
-          <polygon points="50,10 45.05,45.05 54.95,45.05" fill="var(--accent)" />
-          <circle cx="50" cy="50" r="8.5" fill="var(--bg)" />
+          <polygon points="50,50 50,8 41,50" fill="var(--accent)" /><polygon points="50,50 50,8 59,50" fill="var(--accent)" opacity="0.55" />
+          <circle cx="50" cy="50" r="10" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.4" />
           <circle cx="50" cy="50" r="3.8" fill="var(--accent)" />
         </svg>
         <span class="wordmark">CrewLink</span>
@@ -42,6 +42,7 @@
         </button>
         <button id="themeBtn" class="iconbtn" aria-label="Theme"></button>
         <div id="langSwitch" class="lang">
+          <button data-lang="de">DE</button>
           <button data-lang="en">EN</button>
           <button data-lang="uk">UA</button>
           <button data-lang="ru">RU</button>
@@ -54,22 +55,32 @@
       <section id="screen-welcome" class="screen">
         <div class="hero">
           <svg class="hero-logo" width="60" height="60" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-            <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="2" opacity="0.55" />
-            <circle cx="50" cy="50" r="34" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="0.2 4" stroke-linecap="round" opacity="0.3" />
-            <g fill="currentColor" opacity="0.45">
-              <polygon points="66.97,33.03 50,43 57,50" /><polygon points="66.97,66.97 57,50 50,57" />
-              <polygon points="33.03,66.97 50,57 43,50" /><polygon points="33.03,33.03 43,50 50,43" />
+            <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-width="2" opacity="0.55" />
+            <circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="0.5 4.5" stroke-linecap="round" opacity="0.3" />
+            <g fill="currentColor">
+              <polygon points="50,50 71.2,28.8 55,55" opacity="0.42" /><polygon points="50,50 71.2,28.8 45,45" opacity="0.22" />
+              <polygon points="50,50 71.2,71.2 45,55" opacity="0.42" /><polygon points="50,50 71.2,71.2 55,45" opacity="0.22" />
+              <polygon points="50,50 28.8,71.2 45,45" opacity="0.42" /><polygon points="50,50 28.8,71.2 55,55" opacity="0.22" />
+              <polygon points="50,50 28.8,28.8 55,45" opacity="0.42" /><polygon points="50,50 28.8,28.8 45,55" opacity="0.22" />
             </g>
             <g fill="currentColor">
-              <polygon points="90,50 54.95,45.05 54.95,54.95" /><polygon points="50,90 54.95,54.95 45.05,54.95" /><polygon points="10,50 45.05,54.95 45.05,45.05" />
+              <polygon points="50,50 92,50 50,59" /><polygon points="50,50 92,50 50,41" opacity="0.5" />
+              <polygon points="50,50 50,92 41,50" /><polygon points="50,50 50,92 59,50" opacity="0.5" />
+              <polygon points="50,50 8,50 50,41" /><polygon points="50,50 8,50 50,59" opacity="0.5" />
             </g>
-            <polygon points="50,10 45.05,45.05 54.95,45.05" fill="var(--accent)" />
-            <circle cx="50" cy="50" r="8.5" fill="var(--bg)" /><circle cx="50" cy="50" r="3.8" fill="var(--accent)" />
+            <polygon points="50,50 50,8 41,50" fill="var(--accent)" /><polygon points="50,50 50,8 59,50" fill="var(--accent)" opacity="0.55" />
+            <circle cx="50" cy="50" r="10" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.4" /><circle cx="50" cy="50" r="3.8" fill="var(--accent)" />
           </svg>
           <p class="hub-tag">Marine Industry Career Hub</p>
           <h1 data-i18n="w_title">Your next job — at sea or ashore</h1>
-          <p class="subtitle" data-i18n="w_sub">Maritime vacancies from many sources, matched to you. Browse free — or build your CV for tailored matches and one-tap apply.</p>
+          <p class="subtitle" data-i18n="w_sub">Maritime vacancies from many sources, matched to you. Browse free — or build your profile for tailored matches and one-tap apply.</p>
         </div>
+        <button id="welcomeStats" class="wstats hidden" type="button">
+          <div class="ws-tag"><b id="wsRoles">—</b> <span data-i18n="ws_specialties">specialties</span> · <b id="wsSources">—</b> <span data-i18n="ws_sources">sources</span></div>
+          <div class="ws-title" data-i18n="ws_which">Which roles are hiring most</div>
+          <div id="wstatBars" class="ws-bars"></div>
+          <div class="ws-foot hidden" id="wsFoot"><b id="wsMore"></b> <span data-i18n="ws_more_roles">more roles · tap to see all</span></div>
+        </button>
         <div class="dir-cards">
           <button class="dir-card" data-mode="sea">
             <svg width="22" height="22" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1 6c1.4-1.8 2.8-1.8 4.2 0s2.8 1.8 4.2 0 2.8-1.8 3.6 0M1 10.5c1.4-1.8 2.8-1.8 4.2 0s2.8 1.8 4.2 0 2.8-1.8 3.6 0" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" /></svg>
@@ -85,17 +96,24 @@
         <div class="how">
           <div class="how-title" data-i18n="how_title">How it works</div>
           <div class="how-step"><span class="n">1</span><span data-i18n="w_step1">Pick a direction and browse jobs</span></div>
-          <div class="how-step"><span class="n">2</span><span data-i18n="w_step2">Build your CV — AI structures it in seconds</span></div>
+          <div class="how-step"><span class="n">2</span><span data-i18n="w_step2">Build your profile — AI structures it in seconds</span></div>
           <div class="how-step"><span class="n">3</span><span data-i18n="w_step3">Get matched and apply in one tap</span></div>
         </div>
         <button id="buildProfileBtn" class="ghost full" data-i18n="w_build">Build my profile</button>
+      </section>
+
+      <!-- Screen: market salaries -->
+      <section id="screen-salaries" class="screen hidden">
+        <h1 data-i18n="sal_title">Salaries by position</h1>
+        <p class="subtitle" data-i18n="sal_sub">Live market data from current vacancies. Monthly, USD.</p>
+        <div id="salaryList" class="sal-list"></div>
       </section>
 
       <!-- Screen: story (profile — optional) -->
       <section id="screen-story" class="screen hidden">
         <p class="eyebrow" data-i18n="eyebrow_about">STEP 1 / 2 · ABOUT YOU</p>
         <h1 data-i18n="story_title">Find a job at sea</h1>
-        <p class="subtitle" data-i18n="story_sub">Describe yourself in plain words. We'll turn it into a structured CV — you can edit anything afterward.</p>
+        <p class="subtitle" data-i18n="story_sub">Describe yourself in plain words. We'll turn it into a structured profile — you can edit anything afterward.</p>
         <label class="field">
           <span data-i18n="lbl_name">Your name</span>
           <input id="name" type="text" data-i18n-ph="ph_name" placeholder="e.g. John Smith" />
@@ -111,15 +129,15 @@
         </div>
         <button id="buildCv" class="primary">
           <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5 9.4 6.2 14 7.5 9.4 8.8 8 13.5 6.6 8.8 2 7.5 6.6 6.2 8 1.5Z" fill="currentColor" /></svg>
-          <span data-i18n="btn_build">Build my CV</span>
+          <span data-i18n="btn_build">Build my profile</span>
         </button>
         <p class="footnote" id="aiNote"></p>
       </section>
 
-      <!-- Screen: CV review -->
+      <!-- Screen: profile review -->
       <section id="screen-cv" class="screen hidden">
         <p class="eyebrow" data-i18n="eyebrow_review">STEP 2 / 2 · REVIEW</p>
-        <h1 data-i18n="cv_title">Your CV</h1>
+        <h1 data-i18n="cv_title">Your info</h1>
         <p class="subtitle" data-i18n="cv_sub">Edit anything before we find jobs.</p>
         <p class="section-label" data-i18n="sec_contact">CONTACT — REQUIRED (so employers can reply)</p>
         <div class="row">
@@ -167,18 +185,24 @@
         <div id="matchActions" class="match-actions">
           <button id="savedBtn" class="pill">Saved</button>
           <button id="notifyBtn" class="pill">Alerts</button>
+          <button id="entryBtn" class="pill" data-i18n="entry_btn">Entry-level</button>
           <select id="sortSel" class="sort-sel" aria-label="Sort"></select>
         </div>
         <p id="matchMeta" class="match-meta"></p>
         <div id="cvBanner" class="cv-banner hidden">
           <span data-i18n="cv_banner">Add your profile for tailored matches & one-tap apply.</span>
-          <button id="bannerBuild" class="banner-btn" data-i18n="w_build_short">Build CV</button>
+          <button id="bannerBuild" class="banner-btn" data-i18n="w_build_short">Build profile</button>
         </div>
         <div id="certHint" class="cert-hint hidden"></div>
-        <div id="directions" class="hidden"></div>
         <div id="matchList"></div>
+        <div id="transferSection" class="transfer-section hidden">
+          <div class="transfer-head" data-i18n="transfer_head">Transferable roles — by your skills</div>
+          <div id="transferList"></div>
+        </div>
+        <!-- Career-direction suggestions + wider-web search live at the END, after the actual jobs. -->
+        <div id="directions" class="hidden"></div>
         <div id="webSearch" class="websearch hidden"></div>
-        <button id="editCv" class="ghost full" data-i18n="btn_editcv">Edit CV</button>
+        <button id="editCv" class="ghost full" data-i18n="btn_editcv">Edit profile</button>
       </section>
 
       <!-- Screen: my profile -->

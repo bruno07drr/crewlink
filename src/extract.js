@@ -7,26 +7,41 @@
 // that while still protecting Latin abbreviations (e.g. "ab" inside "cab").
 const W = (core) => new RegExp(`(?<![\\p{L}\\d])(?:${core})(?![\\p{L}\\d])`, 'iu');
 
+// Each rank is a matching BUCKET: one canonical id + label, with a regex that
+// folds in every country/vessel naming variant for that role (so "First Officer"
+// on a yacht and "Chief Mate" on a bulker both land in chief_officer). `dept`
+// groups buckets for seniority-flex matching (adjacentRanks) — a Master can also
+// crew as a Chief/First Officer on a smaller vessel, but never as an engineer.
 export const RANKS = [
-  { id: 'master',          label: 'Master',             re: W('master|captain|кап[іи]тан[а-яёіїє]*') },
-  { id: 'chief_officer',   label: 'Chief Officer',      re: W('chief\\s*officer|chief\\s*mate|c\\s*/?\\s*o|ст\\.?\\s*пом[а-яёіїє]*|старпом[а-яёіїє]*') },
-  { id: 'second_officer',  label: '2nd Officer',        re: W('2-?nd\\s*officer|second\\s*officer|2\\s*/?\\s*o') },
-  { id: 'third_officer',   label: '3rd Officer',        re: W('3-?rd\\s*officer|third\\s*officer|3\\s*/?\\s*o') },
-  { id: 'deck_cadet',      label: 'Deck Cadet',         re: W('deck\\s*cadet') },
-  { id: 'chief_engineer',  label: 'Chief Engineer',     re: W('chief\\s*engineer|c\\s*/?\\s*e|стармех[а-яёіїє]*|старш[а-яёіїє]*\\s*механ[а-яёіїє]*') },
-  { id: 'second_engineer', label: '2nd Engineer',       re: W('2-?nd\\s*engineer|second\\s*engineer|2\\s*/?\\s*e') },
-  { id: 'third_engineer',  label: '3rd Engineer',       re: W('3-?rd\\s*engineer|third\\s*engineer|3\\s*/?\\s*e') },
-  { id: 'fourth_engineer', label: '4th Engineer',       re: W('4-?th\\s*engineer|fourth\\s*engineer|4\\s*/?\\s*e') },
-  { id: 'eto',             label: 'ETO / Electrician',  re: W('eto|electro.?technical|electrician|электрик[а-яёіїє]*|електрик[а-яёіїє]*') },
-  { id: 'engine_cadet',    label: 'Engine Cadet',       re: W('engine\\s*cadet') },
-  { id: 'bosun',           label: 'Bosun',              re: W('bosun|boatswain|боцман[а-яёіїє]*') },
-  { id: 'ab',              label: 'AB (Able Seaman)',   re: W('ab|able\\s*seaman|deckhand|deck\\s*hand|матрос[а-яёіїє]*|палубн[а-яёіїє]*') },
-  { id: 'os',              label: 'OS (Ord. Seaman)',   re: W('os|ordinary\\s*seaman') },
-  { id: 'fitter',          label: 'Fitter / Welder',    re: W('fitter|welder|токар[а-яёіїє]*') },
-  { id: 'oiler',           label: 'Oiler / Motorman',   re: W('oiler|motorman|wiper|моторист[а-яёіїє]*') },
-  { id: 'pumpman',         label: 'Pumpman',            re: W('pumpman|pump\\s*man|помпов[а-яёіїє]*') },
-  { id: 'cook',            label: 'Cook',               re: W('cook|chef|galley|кок|кух[а-яёіїє]*|повар[а-яёіїє]*|камбуз') },
-  { id: 'steward',         label: 'Steward / Catering', re: W('steward(?:ess)?|messman|catering|стюард[а-яёіїє]*|оф[іи]ц[іи]ант[а-яёіїє]*|waiter|bartender|barman|бармен[а-яёіїє]*') },
+  // ── Deck — officers ──
+  { id: 'master',          label: 'Master / Captain',            dept: 'deck',         re: W('master|captain|sea\\s*captain|tug\\s*master|yacht\\s*captain|skipper|кап[іи]тан[а-яёіїє]*') },
+  { id: 'chief_officer',   label: 'Chief Officer / First Officer', dept: 'deck',       re: W('chief\\s*officer|chief\\s*mate|first\\s*officer|1-?st\\s*officer|first\\s*mate|1-?st\\s*mate|deck\\s*mate|mate|c\\s*/?\\s*o|ст\\.?\\s*пом[а-яёіїє]*|старпом[а-яёіїє]*') },
+  { id: 'second_officer',  label: '2nd Officer',                 dept: 'deck',         re: W('2-?nd\\s*officer|second\\s*officer|2\\s*/?\\s*o') },
+  { id: 'third_officer',   label: '3rd Officer',                 dept: 'deck',         re: W('3-?rd\\s*officer|third\\s*officer|3\\s*/?\\s*o') },
+  { id: 'junior_officer',  label: 'Junior / Watch Officer',      dept: 'deck',         re: W('junior\\s*(?:deck\\s*)?officer|jun\\.?\\s*(?:deck\\s*)?officer|navigating\\s*officer|watch\\s*(?:keeping)?\\s*officer|officer\\s*of\\s*the\\s*watch|oow') },
+  { id: 'dpo',             label: 'DP Officer (DPO)',            dept: 'deck',         re: W('s?dpo|dynamic\\s*position(?:ing)?\\s*officer|senior\\s*dpo') },
+  { id: 'deck_cadet',      label: 'Deck Cadet',                  dept: 'deck',         re: W('deck\\s*cadet') },
+  // ── Engine — officers ──
+  { id: 'chief_engineer',  label: 'Chief Engineer',              dept: 'engine',       re: W('chief\\s*engineer|staff\\s*chief\\s*engineer|c\\s*/?\\s*e|стармех[а-яёіїє]*|старш[а-яёіїє]*\\s*механ[а-яёіїє]*') },
+  { id: 'second_engineer', label: '2nd Engineer',                dept: 'engine',       re: W('2-?nd\\s*engineer|second\\s*engineer|2\\s*/?\\s*e') },
+  { id: 'third_engineer',  label: '3rd Engineer',                dept: 'engine',       re: W('3-?rd\\s*engineer|third\\s*engineer|3\\s*/?\\s*e') },
+  { id: 'fourth_engineer', label: '4th Engineer',                dept: 'engine',       re: W('4-?th\\s*engineer|fourth\\s*engineer|4\\s*/?\\s*e') },
+  { id: 'junior_engineer', label: 'Junior Engineer',             dept: 'engine',       re: W('junior\\s*engineer|jun\\.?\\s*engineer|junior\\s*engine\\s*officer|trainee\\s*engineer|5-?th\\s*engineer|fifth\\s*engineer') },
+  { id: 'engine_cadet',    label: 'Engine Cadet',                dept: 'engine',       re: W('engine\\s*cadet') },
+  // ── Electrical ──
+  { id: 'eto',             label: 'ETO / Electrician',           dept: 'electrical',   re: W('eto|electro.?technical|marine\\s*electrician|electrician|electronics?\\s*technician|automation\\s*engineer|электрик[а-яёіїє]*|електрик[а-яёіїє]*') },
+  { id: 'junior_electrician', label: 'Junior Electrician',       dept: 'electrical',   re: W('junior\\s*electrician|jun\\.?\\s*electrician|assistant\\s*electrician|trainee\\s*electrician|junior\\s*eto') },
+  // ── Deck — ratings ──
+  { id: 'bosun',           label: 'Bosun',                       dept: 'deck_rating',  re: W('bosun|boatswain|боцман[а-яёіїє]*') },
+  { id: 'ab',              label: 'AB (Able Seaman)',            dept: 'deck_rating',  re: W('ab|able\\s*seaman|deckhand|deck\\s*hand|helmsman|watchman|матрос[а-яёіїє]*|палубн[а-яёіїє]*') },
+  { id: 'os',              label: 'OS (Ord. Seaman)',            dept: 'deck_rating',  re: W('os|ordinary\\s*seaman') },
+  // ── Engine — ratings ──
+  { id: 'fitter',          label: 'Fitter / Welder',             dept: 'engine_rating', re: W('fitter|welder|токар[а-яёіїє]*') },
+  { id: 'oiler',           label: 'Oiler / Motorman / Wiper',    dept: 'engine_rating', re: W('oiler|motorman|wiper|greaser|моторист[а-яёіїє]*') },
+  { id: 'pumpman',         label: 'Pumpman',                     dept: 'engine_rating', re: W('pumpman|pump\\s*man|помпов[а-яёіїє]*') },
+  // ── Catering ──
+  { id: 'cook',            label: 'Cook / Chef',                 dept: 'catering',     re: W('cook|chef|galley|кок|кух[а-яёіїє]*|повар[а-яёіїє]*|камбуз') },
+  { id: 'steward',         label: 'Steward / Catering',          dept: 'catering',     re: W('steward(?:ess)?|messman|catering|стюард[а-яёіїє]*|оф[іи]ц[іи]ант[а-яёіїє]*|waiter|bartender|barman|бармен[а-яёіїє]*') },
 ];
 
 // Ordered most-specific first so generic "tanker" doesn't shadow LNG/chemical.
@@ -55,16 +70,47 @@ export const VESSEL_LABEL = Object.fromEntries(VESSELS.map((v) => [v.id, v.label
 export const RANK_TIER = {
   master: 5, chief_engineer: 5,
   chief_officer: 4, second_engineer: 4,
-  second_officer: 3, third_engineer: 3, eto: 3,
-  third_officer: 2, fourth_engineer: 2, bosun: 2, fitter: 2, pumpman: 2, cook: 2,
+  second_officer: 3, third_engineer: 3, eto: 3, dpo: 3,
+  third_officer: 2, fourth_engineer: 2, junior_officer: 2, junior_engineer: 2, junior_electrician: 2, bosun: 2, fitter: 2, pumpman: 2, cook: 2,
   deck_cadet: 1, engine_cadet: 1, ab: 1, os: 1, oiler: 1, steward: 1,
 };
 export const rankTier = (id) => RANK_TIER[id] || 3;
 
+// Department per rank (mirrors the `dept` field on RANKS) — the boundary for
+// seniority-flex matching: neighbours are found ONLY within the same department,
+// so a deck officer never gets pulled into engine jobs.
+export const RANK_DEPT = Object.fromEntries(RANKS.map((r) => [r.id, r.dept]));
+
+// Seniority-flex / semantic matching. Job titles differ by country and vessel
+// (a "First Officer" on a yacht == a "Chief Officer" on a bulker), and a senior
+// officer can crew a notch below on a smaller ship (a Master taking a yacht
+// First Officer berth). Given the user's own rank(s), return Map(rankId → weight)
+// of same-department neighbours they can realistically fill: same tier or one
+// step down = 2, two steps down or one step up = 1. The exact ranks (weight 3)
+// are added by the caller and always outrank these, so precise matches stay top.
+export function adjacentRanks(ranks = []) {
+  const map = new Map();
+  const own = new Set(ranks);
+  for (const r of ranks) {
+    const dept = RANK_DEPT[r];
+    if (!dept) continue;
+    const t = rankTier(r);
+    for (const cand of RANKS) {
+      if (own.has(cand.id) || cand.dept !== dept) continue;
+      const diff = rankTier(cand.id) - t; // <0 = lower rank than the user
+      let w = 0;
+      if (diff === 0 || diff === -1) w = 2;
+      else if (diff === -2 || diff === 1) w = 1;
+      if (w && (map.get(cand.id) || 0) < w) map.set(cand.id, w);
+    }
+  }
+  return map;
+}
+
 // Coarse joining region, detected from the posting text (best-effort).
 export const REGIONS = [
   { id: 'europe',      label: 'Europe',      re: W('europe|european|mediterranean|baltic|north\\s*sea|black\\s*sea|rotterdam|hamburg|antwerp|gibraltar|piraeus|європ|европ|середземн|средиземн|балт|чорн|черн|роттердам|гамбург|одес') },
-  { id: 'asia',        label: 'Asia',        re: W('asia|singapore|shanghai|hong\\s*kong|korea|japan|philippines|manila|china|india|азі[яй]|ази[яй]|сінгапур|сингапур|китай|коре[яй]|япон|філіппін|филиппин|індія|индия') },
+  { id: 'asia',        label: 'Asia / Pacific', re: W('asia|pacific|singapore|shanghai|hong\\s*kong|korea|japan|philippines|manila|cebu|china|india|mumbai|chennai|cochin|kochi|sri\\s*lanka|colombo|bangladesh|indonesia|jakarta|surabaya|batam|malaysia|kuala\\s*lumpur|vietnam|saigon|ho\\s*chi\\s*minh|myanmar|азі[яй]|ази[яй]|сінгапур|сингапур|китай|коре[яй]|япон|філіппін|филиппин|індія|индия|індонез|индонез|малайз|в.?єтнам|вьетнам') },
   { id: 'middle_east', label: 'Middle East', re: W('middle\\s*east|persian\\s*gulf|fujairah|jebel\\s*ali|uae|dubai|qatar|saudi|oman|бл[іи]жн|перс|фуджейра|оае|оаэ|дубай|катар') },
   { id: 'americas',    label: 'Americas',    re: W('usa|united\\s*states|u\\.?s\\.?a|brazil|panama|houston|new\\s*orleans|gulf\\s*of\\s*mexico|америк|сша|бразил|панам|хьюстон') },
   { id: 'africa',      label: 'Africa',      re: W('africa|nigeria|lagos|egypt|suez|south\\s*africa|африк|нігері|нигери|єгипет|египет|суец|суэц') },
@@ -258,15 +304,97 @@ const SHORE_SIGNAL = /(?:shore[\s-]*based|office[\s-]*based|based\s+in\b|head\s*
 export function classifyKind(text, fallback = 'sea') {
   const t = text || '';
   const seaHit = SEA_SIGNAL.test(t);
-  const shoreRoles = extractShoreRoles(t);
   const shoreHit = SHORE_SIGNAL.test(t);
-  const hasRankVessel = extractRanks(t).length > 0 || !!extractVessel(t);
+  const seaRanks = extractRanks(t);
+  const shoreRoles = extractShoreRoles(t);
+  const hasRankVessel = seaRanks.length > 0 || !!extractVessel(t);
   // A clear onboard-contract posting is a sea job, whatever feed it came from.
   if (seaHit && hasRankVessel && shoreRoles.length === 0) return 'sea';
-  // An office/shore-role posting with no onboard signal is a shore job.
-  if (shoreRoles.length > 0 && !seaHit) return 'shore';
+  // A strong office/shore signal (office-based, Mon–Fri, remote…) with no onboard
+  // signal is a true shore job.
   if (shoreHit && !seaHit) return 'shore';
+  // A shore-role KEYWORD appears, but the posting actually hires onboard ranks and
+  // shows no office signal → it's a SEA vacancy. The "crewing/manning agency" is
+  // just the recruiter, not the job (this was mis-routing agency-posted sea jobs
+  // like "Master at Delta Marine Crewing" into shore). Treat as shore only when no
+  // onboard rank is named.
+  if (shoreRoles.length > 0 && !seaHit && seaRanks.length === 0) return 'shore';
+  if (seaRanks.length > 0) return 'sea';
   return fallback;
+}
+
+// "Starter" / entry-level signal: the posting takes candidates with NO or
+// MINIMAL experience in the rank — a first contract in a position, a step-up
+// ("на повышение"), a trainee/cadet berth, or "no experience required". Drives
+// the optional "Start in rank" filter so newcomers can find a first berth.
+// Note: requirement phrasing like "минимум 5 лет опыта" must NOT match — only
+// the entry phrases below do (e.g. "минимальный опыт", "без опыта").
+const ENTRY_SIGNAL = new RegExp(
+  [
+    // RU / UA
+    'старт\\s+в\\s+(?:должност|позици|посад)', 'старт\\s+должност', 'стартов[а-яёіїє]*\\s+(?:должност|позици|посад)',
+    'без\\s+опыта', 'без\\s+досв[іи]ду', 'мин(?:имальн|імальн)[а-яёіїє]*\\s+(?:опыт|досв)',
+    'на\\s+повышени', 'на\\s+п[іи]двищенн', 'перв[а-яё]*\\s+контракт', 'перш[а-яіїє]*\\s+контракт', '1-?[ыйх]?\\s+контракт',
+    'можно\\s+без\\s+опыта', 'можна\\s+без\\s+досв[іи]ду', 'рассмотр[а-яё]*\\s+без\\s+опыта',
+    'готов[а-яіїє]*\\s+обуч', 'обуча[ею]м', 'навчаємо', 'стажер', 'стажир', 'стаж[уе]р', 'перв[а-яё]*\\s+рейс', 'перш[а-яіїє]*\\s+рейс',
+    // EN
+    'entry[\\s-]?level', 'no\\s+experience', 'without\\s+experience', 'minimal\\s+experience', 'little\\s+experience',
+    'first\\s+contract', 'willing\\s+to\\s+train', 'will\\s+train', 'trainee', 'no\\s+sea\\s*[\\s-]*time',
+    'start\\s+in\\s+(?:rank|position|the\\s+rank)', 'open\\s+to\\b[^.]{0,30}\\bno\\s+experience', 'junior\\s+(?:welcome|considered|ok)',
+    'cadet', 'кадет',
+  ].join('|'),
+  'iu'
+);
+export function extractEntry(text) {
+  return ENTRY_SIGNAL.test(text || '');
+}
+
+// Maritime/port context gate for BROAD job-aggregator results (Adzuna/JSearch).
+// Their keyword matching bleeds in unrelated industries ("Construction
+// Superintendent", "Luxury Residential Superintendent", "HVAC Inspector"), so we
+// keep only postings that actually read maritime/port. Curated maritime/port
+// feeds (RSS/Telegram) are trusted and NOT passed through this.
+const MARITIME_CONTEXT = /\b(?:marit|marine|mariner|vessel|offshore|onboard|on-board|seafar|crew|fleet|nautic|tanker|bulker|dredg|stevedor|harbou?r|drydock|dry-dock|naval|bunker|charter|vetting|\bsire\b|ship|port|terminal|cargo|deck|hull|subsea|drilling|\brig\b|sailor|dpa|ism|stcw|drydocking)/i;
+export function isMaritimeContext(text) {
+  return MARITIME_CONTEXT.test(text || '');
+}
+
+// ───────────────────────── Transferable shore career families ─────────────────
+// The "Ashore" hybrid: beyond maritime-only office roles, a seafarer's department
+// maps to land job FAMILIES they can realistically transition into — an engineer
+// into technical/industrial work, a deck officer into operations/logistics, a
+// cook into hospitality. Used to surface (and gate) transferable land jobs.
+export const SHORE_FAMILIES = [
+  { id: 'technical',   label: 'Technical / Industrial', re: /\b(maintenance|mechanic(?:al)?|electrician|electrical|hvac|refriger\w*|technician|fitter|welder|fabricat\w*|machinist|manufactur\w*|production|assembly|plant|turbine|boiler|power\s*station|energy|facilit\w*|field\s*service|automation|hydraulic\w*|commissioning|engineer)\b/i },
+  { id: 'operations',  label: 'Operations / Logistics', re: /\b(operations|logistics|supply\s*chain|warehouse|dispatch|planner|planning|procurement|project\s*manager|coordinator|expeditor|scheduling|forwarder|freight)\b/i },
+  { id: 'safety',      label: 'Safety / Quality',       re: /\b(hseq?|qhse|safety|quality|inspector|auditor|compliance|risk\s*officer)\b/i },
+  { id: 'hospitality', label: 'Hospitality / Catering', re: /\b(chef|cook|catering|hospitality|f&b|food\s*&\s*beverage|kitchen|restaurant|barista|steward)\b/i },
+];
+export const SHORE_FAMILY_LABEL = Object.fromEntries(SHORE_FAMILIES.map((f) => [f.id, f.label]));
+export function extractShoreFamily(text) {
+  const t = text || '';
+  return SHORE_FAMILIES.filter((f) => f.re.test(t)).map((f) => f.id);
+}
+// Department → transferable land families.
+const DEPT_FAMILIES = {
+  deck: ['operations', 'safety'],
+  deck_rating: ['operations'],
+  engine: ['technical', 'safety'],
+  engine_rating: ['technical'],
+  electrical: ['technical'],
+  catering: ['hospitality'],
+};
+export function familiesForRanks(ranks = []) {
+  const set = new Set();
+  for (const r of ranks) for (const f of DEPT_FAMILIES[RANK_DEPT[r]] || []) set.add(f);
+  if (!set.size) ['technical', 'operations', 'safety', 'hospitality'].forEach((f) => set.add(f)); // no profile → all
+  return set;
+}
+// Relevant-shore gate for BROAD job APIs: keep a posting if it's maritime OR fits
+// a transferable family; drop unrelated industries (residential sales, retail,
+// clinical, etc. — they match neither).
+export function isRelevantShoreJob(text) {
+  return isMaritimeContext(text) || extractShoreFamily(text).length > 0;
 }
 
 export function extractSalary(text) {

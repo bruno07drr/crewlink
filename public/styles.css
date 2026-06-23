@@ -45,6 +45,38 @@ html { background: var(--bg); }
 body { max-width: 480px; margin: 0 auto; height: 100vh; height: 100dvh;
   display: flex; flex-direction: column; overflow: hidden; }
 
+/* Wide screens — Telegram Desktop opens the Mini App full-width, plus desktop
+   browsers and tablets: use the WHOLE screen. Full-bleed chrome (header spans
+   the width), content centred in comfortable columns, and the vacancy list as a
+   multi-column grid like a real job board — not a phone card floating in black.
+   Phones (<760px) stay full-screen exactly as before. */
+@media (min-width: 760px) {
+  html { display: block; min-height: 0; padding: 0; background: var(--bg); }
+  body { max-width: none; width: 100%; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
+  .topbar { padding-left: clamp(24px, 5vw, 72px); padding-right: clamp(24px, 5vw, 72px); }
+  #app { padding-left: clamp(24px, 5vw, 72px); padding-right: clamp(24px, 5vw, 72px); }
+
+  /* every screen centres in a comfortable container */
+  .screen { max-width: 1200px; margin: 0 auto; width: 100%; }
+  #screen-story, #screen-cv, #screen-salaries { max-width: 680px; }  /* forms & salaries stay readable-narrow */
+
+  /* welcome → centred two-column landing that fills the space */
+  #screen-welcome { max-width: 980px; min-height: calc(100dvh - 150px); display: grid;
+    gap: 14px 26px; grid-template-columns: 1fr 1fr;
+    grid-template-areas: "hero hero" "stats stats" "dir how" "cta cta"; align-content: center; }
+  #screen-welcome .hero { grid-area: hero; padding-top: 0; }
+  #screen-welcome #welcomeStats { grid-area: stats; margin: 0; }
+  #screen-welcome .hero h1 { font-size: 30px; }
+  #screen-welcome .hero .subtitle { max-width: 540px; }
+  #screen-welcome .dir-cards { grid-area: dir; margin: 0; }
+  #screen-welcome .how { grid-area: how; margin: 0; }
+  #screen-welcome #buildProfileBtn { grid-area: cta; justify-self: center; width: auto; min-width: 340px; }
+
+  /* matches → responsive multi-column card grid */
+  #matchList { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 14px; align-items: start; }
+}
+
 .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 
 /* ---------- header / shell ---------- */
@@ -205,6 +237,46 @@ button:disabled { opacity: 0.45; }
 .vchips { display: flex; flex-wrap: wrap; gap: 6px; }
 .vchip { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted);
   background: var(--surface-2); border-radius: 4px; padding: 3px 7px; letter-spacing: 0.02em; }
+.vchip.entry-chip { color: #29a745; background: rgba(41, 167, 69, 0.15); font-weight: 600; }
+.vchip.entry-chip::before { content: '\25CF\00A0'; }
+.vchip.transfer-chip { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.vchip.transfer-chip::before { content: '\21AA\00A0'; }
+
+/* welcome secondary link + market-salaries screen */
+.linkbtn { display: block; width: 100%; margin: 8px auto 0; padding: 9px; background: none; border: 0;
+  color: var(--accent); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; text-align: center; }
+.linkbtn:active { opacity: 0.7; }
+.sal-list { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.sal-row { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.sal-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.sal-rank { font-weight: 600; font-size: 14.5px; }
+.sal-med { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 16px; color: var(--accent); white-space: nowrap; }
+.sal-med small { font-size: 10px; color: var(--muted); font-weight: 500; margin-left: 1px; }
+.sal-bar { height: 5px; border-radius: 999px; background: var(--surface-2); margin: 9px 0 7px; overflow: hidden; }
+.sal-bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.sal-meta { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; }
+.stat-head { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--muted); margin: 0 0 14px; letter-spacing: 0.02em; }
+.sal-zero { opacity: 0.45; }
+.sal-zero .sal-bar i { background: var(--muted); }
+.transfer-section { margin-top: 20px; }
+.transfer-head { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted); margin: 0 0 12px; padding-top: 14px; border-top: 1px solid var(--border); }
+
+/* Welcome "live stats" hook — big animated vacancy count + teaser bar chart */
+.wstats { display: block; width: 100%; text-align: left; cursor: pointer; margin: 18px 0 4px; font: inherit; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+.wstats:active { border-color: var(--accent); }
+.ws-tag { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.02em; color: var(--muted); margin: 0 0 4px; }
+.ws-tag b { color: var(--accent); font-weight: 600; }
+.ws-title { font-size: 15px; font-weight: 600; color: var(--text); margin: 0 0 15px; }
+.ws-bars { display: flex; flex-direction: column; gap: 9px; }
+.ws-bar { display: grid; grid-template-columns: 96px 1fr 34px; align-items: center; gap: 10px; }
+.ws-bar-l { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-bar-t { height: 12px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.ws-bar-t i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--accent); transition: width 0.9s cubic-bezier(0.22, 0.61, 0.36, 1); }
+.ws-bar-v { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: var(--text); text-align: right; }
+.ws-foot { margin-top: 13px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); }
+.ws-foot b { color: var(--text); font-weight: 600; }
 .salary { font-family: 'IBM Plex Mono', monospace; font-size: 18px; font-weight: 600; color: var(--accent);
   white-space: nowrap; text-align: right; }
 .salary small { display: block; font-size: 10px; font-weight: 500; color: var(--muted); margin-top: -1px; }
@@ -258,12 +330,12 @@ button:disabled { opacity: 0.45; }
   background: var(--surface-2); border-radius: 8px; padding: 11px 12px; margin-top: 8px; }
 .dir > span:first-child { font-size: 13.5px; font-weight: 500; }
 .dir-links { display: flex; gap: 6px; flex: none; }
-.dir-links a { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: var(--text); text-decoration: none;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; }
+.dir-links a { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted); text-decoration: none; padding: 4px 2px; }
+.dir-links a:hover { color: var(--accent); }
 
 .empty-note { text-align: center; color: var(--muted); font-size: 14px; line-height: 1.5; padding: 22px 10px; }
 
-.match-actions { display: flex; gap: 8px; margin: 0 0 10px; }
+.match-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
 .pill { background: var(--surface); color: var(--muted); border: 1px solid var(--border); border-radius: 999px;
   padding: 7px 14px; font-size: 13px; font-weight: 500; cursor: pointer; }
 .pill.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-bdr); }

@@ -1,8 +1,9 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { PORT, FREE_MATCHES, PREMIUM_STARS, PREMIUM_DAYS } from './config.js';
+import { PORT, FREE_MATCHES, PREMIUM_STARS, PREMIUM_DAYS, ALLOW_DEV_AUTH } from './config.js';
 import { validateInitData } from './telegram-auth.js';
+import { securityHeaders, rateLimit } from './security.js';
 import {
   ensureUser,
   getUser,
@@ -26,13 +27,15 @@ import {
   isFavorite,
   listFavorites,
   stats,
+  rankCounts,
 } from './db.js';
 import { extractCV, draftApplication, buildDirections, aiEnabled } from './ai.js';
 import { extractContacts, applyDestination } from './contacts.js';
 import {
   RANKS, VESSELS, SHORE_ROLES, REGIONS,
   RANK_LABEL, VESSEL_LABEL, SHORE_LABEL, REGION_LABEL,
-  deriveShoreTargets, deriveSeaTargets, shoreFromRank, seaFromShore, rankTier,
+  deriveShoreTargets, deriveSeaTargets, shoreFromRank, seaFromShore, rankTier, adjacentRanks,
+  familiesForRanks, extractShoreFamily,
 } from './extract.js';
 
 const CATALOG = {
@@ -44,10 +47,11 @@ const CATALOG = {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(__dirname, '..', 'public');
-const isProd = process.env.NODE_ENV === 'production';
 
 export function createServer(bot) {
   const app = express();
+  app.disable('x-powered-by'); // don't advertise the framework
+  app.use(securityHeaders);
   app.use(express.json({ limit: '256kb' }));
   app.use(express.static(PUBLIC_DIR));
 
@@ -56,12 +60,13 @@ export function createServer(bot) {
     res.json({ ok: true, vacancies: stats().vac, ai: aiEnabled });
   });
 
-  // Auth: validate Telegram initData; in non-prod fall back to a dev user so the
-  // Mini App can be opened in a plain browser for testing.
+  // Auth: validate Telegram initData. The dev-user fallback is gated on an
+  // explicit env flag (ALLOW_DEV_AUTH) — OFF by default, so production never
+  // grants anonymous access. Enable it only for local browser/curl testing.
   app.use('/api', (req, res, next) => {
     const initData = req.get('x-init-data') || req.body?.initData || '';
     let user = validateInitData(initData);
-    if (!user && !isProd) user = { id: 1, first_name: 'Dev', username: 'dev' };
+    if (!user && ALLOW_DEV_AUTH) user = { id: 1, first_name: 'Dev', username: 'dev' };
     if (!user) return res.status(401).json({ error: 'unauthorized' });
     ensureUser(user.id, user.username, 'en'); // English is the default language
     req.uid = user.id;
@@ -69,8 +74,21 @@ export function createServer(bot) {
     next();
   });
 
+  // General per-user throttle on the whole API (stops request floods / loops).
+  app.use('/api', rateLimit({ windowMs: 60_000, max: 120, name: 'api' }));
+  // Costly AI endpoints get a tighter per-minute + per-day cap (cost/DoS guard).
+  const aiPerMin = rateLimit({ windowMs: 60_000, max: 8, name: 'ai-min' });
+  const aiPerDay = rateLimit({ windowMs: 86_400_000, max: 80, name: 'ai-day' });
+
   app.get('/api/me', (req, res) => {
     const u = getUser(req.uid);
+    // Live headline stats for the welcome screen (the "hook"): total vacancies,
+    // sources, distinct roles, and the busiest ranks for a teaser mini-chart.
+    const counts = rankCounts();
+    const ranked = Object.entries(counts)
+      .map(([id, count]) => ({ label: RANK_LABEL[id] || id, count }))
+      .sort((a, b) => b.count - a.count);
+    const dbStats = stats();
     res.json({
       id: req.uid,
       name: req.tgUser.first_name || '',
@@ -85,11 +103,17 @@ export function createServer(bot) {
       freeMatches: FREE_MATCHES,
       premiumStars: PREMIUM_STARS,
       premiumDays: PREMIUM_DAYS,
+      stats: {
+        vacancies: dbStats.vac,
+        sources: dbStats.bySource.length,
+        roles: ranked.length,
+        topRanks: ranked.slice(0, 7),
+      },
     });
   });
 
   // Free-text story -> structured CV (AI), saved + profile updated for matching.
-  app.post('/api/cv/extract', async (req, res) => {
+  app.post('/api/cv/extract', aiPerMin, aiPerDay, async (req, res) => {
     const text = String(req.body?.text || '').slice(0, 8000);
     if (text.length < 10) return res.status(400).json({ error: 'too_short' });
     const name = String(req.body?.name || req.tgUser.first_name || '');
@@ -145,11 +169,22 @@ export function createServer(bot) {
 
   app.get('/api/matches', (req, res) => {
     const sort = ['new', 'pay'].includes(req.query.sort) ? req.query.sort : 'best';
-    res.json(computeMatches(req.uid, sort));
+    const entry = req.query.entry === '1' || req.query.entry === 'true';
+    res.json(computeMatches(req.uid, sort, entry));
+  });
+
+  // Live vacancy counts by rank (every rank in the taxonomy, busiest first). No
+  // salary figures — just how many relevant jobs are open per role right now.
+  app.get('/api/rankstats', (_req, res) => {
+    const counts = rankCounts();
+    const items = RANKS
+      .map((r) => ({ id: r.id, label: r.label, tier: rankTier(r.id), count: counts[r.id] || 0 }))
+      .sort((a, b) => b.count - a.count || b.tier - a.tier);
+    res.json({ items, totalRoles: items.length, totalVacancies: stats().vac });
   });
 
   // Draft an application message for one vacancy (gated by the freemium lock).
-  app.post('/api/apply', async (req, res) => {
+  app.post('/api/apply', aiPerMin, aiPerDay, async (req, res) => {
     const vid = Number(req.body?.vacancyId);
     const { items } = computeMatches(req.uid);
     const hit = items.find((m) => m.id === vid);
@@ -224,6 +259,7 @@ function cardOf(v, uid, { locked = false, profile = null } = {}) {
     vessel: v.vessel ? VESSEL_LABEL[v.vessel] || v.vessel : null,
     region: v.region ? REGION_LABEL[v.region] || v.region : null,
     salary: v.salary || null,
+    entry: !!v.entry, // posting welcomes no/minimal experience ("старт в должности")
     source: parsed.company, // the hiring agency, or null — never the aggregated board
     posted: v.posted_at ? String(v.posted_at).slice(0, 10) : null,
     matched: profile ? matchedCriteria(v, profile) : [],
@@ -253,7 +289,7 @@ function matchedCriteria(v, profile) {
 
 const targetsToArr = (map) => [...map.entries()].map(([id, weight]) => ({ id, weight }));
 
-function computeMatches(uid, sort = 'best') {
+function computeMatches(uid, sort = 'best', entry = false) {
   const profile = getProfile(uid);
   const cv = getCv(uid);
   const years = cv?.years || 0;
@@ -271,6 +307,12 @@ function computeMatches(uid, sort = 'best') {
   }
   const seaT = new Map();
   for (const r of profile.ranks) seaT.set(r, 3);
+  // Seniority-flex: also surface same-department neighbouring ranks (a Master ↔
+  // yacht First Officer), weighted below the exact ranks so precise hits stay on
+  // top. Handles differing country/vessel job titles for the same real role.
+  for (const [r, w] of adjacentRanks(profile.ranks)) {
+    if ((seaT.get(r) || 0) < w) seaT.set(r, w);
+  }
   // Reverse (shore→sea) only for a genuine shore worker with NO sea rank. A
   // seafarer's AI-suggested shore roles must not pull unrelated sea ranks into
   // their results (e.g. a steward/bartender shouldn't match Officer jobs).
@@ -279,7 +321,7 @@ function computeMatches(uid, sort = 'best') {
       if ((seaT.get(r) || 0) < w) seaT.set(r, w);
     }
   }
-  const filter = { ...profile, shoreTargets: targetsToArr(shoreT), seaTargets: targetsToArr(seaT) };
+  const filter = { ...profile, shoreTargets: targetsToArr(shoreT), seaTargets: targetsToArr(seaT), entry };
 
   const hasCv = !!cv;
   const vesselsN = (profile.vessels || []).length;
@@ -290,14 +332,32 @@ function computeMatches(uid, sort = 'best') {
   //  • sea mode with a CV but no rank/vessel = 0 (don't show unrelated jobs).
   let total = 0;
   let items = [];
+  let transferRows = [];
   if (profile.mode === 'shore') {
-    if (shoreT.size > 0) ({ total, items } = findVacancies(filter, 60, 0, sort));
+    // Hybrid Ashore: split shore results into MARITIME roles (carry a maritime
+    // shore_role tag) shown first, and TRANSFERABLE land roles (no maritime tag
+    // but matching the seafarer's skill family: engine→technical, deck→
+    // operations, cook→hospitality) shown in a separate section below.
+    const fetched = findVacancies(filter, 400, 0, sort).items;
+    const fams = familiesForRanks(profile.ranks);
+    const maritimeRows = [];
+    for (const v of fetched) {
+      if (JSON.parse(v.shore_roles || '[]').length) maritimeRows.push(v);
+      // Decide the transferable family from the TITLE (precise) — matching the
+      // whole description leaks generic words ("operations", "safety").
+      else if (extractShoreFamily(v.title).some((f) => fams.has(f))) transferRows.push(v);
+    }
+    total = maritimeRows.length;
+    items = maritimeRows.slice(0, 120);
   } else if (seaT.size > 0 || vesselsN || !hasCv) {
-    ({ total, items } = findVacancies(filter, 60, 0, sort));
+    ({ total, items } = findVacancies(filter, 120, 0, sort));
   }
 
   const out = items.map((v, i) => cardOf(v, uid, { locked: !premium && i >= FREE_MATCHES, profile: filter }));
   const result = { total, premium, freeMatches: FREE_MATCHES, mode: profile.mode, items: out };
+  if (profile.mode === 'shore') {
+    result.transferable = transferRows.slice(0, 60).map((v) => ({ ...cardOf(v, uid, { profile: filter }), transferable: true }));
+  }
   if (profile.mode === 'shore') {
     // Directions = derived shore targets, strongest transition first.
     const ids = targetsToArr(shoreT).sort((a, b) => b.weight - a.weight).map((t) => t.id);

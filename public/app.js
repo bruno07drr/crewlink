@@ -43,7 +43,7 @@ applyTheme(currentTheme());
 
 const initData = tg?.initData || '';
 const $ = (id) => document.getElementById(id);
-const state = { me: null, lang: 'en', mode: 'sea', sort: 'best', ranks: new Set(), vessels: new Set(), destination: null, lastMatches: null };
+const state = { me: null, lang: 'en', mode: 'sea', sort: 'best', entry: false, ranks: new Set(), vessels: new Set(), destination: null, lastMatches: null };
 
 // Custom line icons (no emoji) — currentColor so they adapt to button/theme.
 const IC = {
@@ -57,13 +57,13 @@ const IC = {
 const I18N = {
   en: {
     story_title: 'Tell us about you',
-    story_sub: "Tell us about yourself in your own words — rank, experience, vessel types, certificates, contacts. I'll build your CV and match jobs.",
+    story_sub: "Tell us about yourself in your own words — rank, experience, vessel types, certificates, contacts. I'll build your profile and match jobs.",
     lbl_name: 'Your name', ph_name: 'e.g. John Smith', ph_first: 'e.g. John', ph_last: 'e.g. Smith',
     lbl_story: 'About you and your experience',
     ph_story: 'e.g.: 2nd Engineer, 6 years on tankers and bulk carrier. MAN B&W. STCW, COC valid. English Marlins 75. Ready from 15 July, want $7000+. Contact @mynick, mail@example.com',
-    btn_build: 'Build my CV',
+    btn_build: 'Build my profile',
     ai_on: 'AI parsing enabled.', ai_off: 'No AI key set — basic text parsing is used.',
-    cv_title: 'Your CV', cv_sub: 'Check and edit. This is used to match jobs.',
+    cv_title: 'Your info', cv_sub: 'Check and edit. This is used to match jobs.',
     sec_contact: 'CONTACT — REQUIRED (so employers can reply)', sec_pro: 'PROFESSIONAL',
     lbl_first: 'First name', lbl_last: 'Last name', lbl_nationality: 'Nationality',
     lbl_country: 'Country of residence', lbl_phone: 'Phone / WhatsApp / Telegram', lbl_email: 'Email',
@@ -71,7 +71,7 @@ const I18N = {
     lbl_years: 'Experience (years)', lbl_english: 'English', lbl_summary: 'Summary',
     lbl_certs: 'Certificates (comma-separated)', lbl_ranks: 'Ranks', lbl_vessels: 'Vessel types',
     lbl_salary: 'Desired salary from ($/mo)', btn_back: '← Back', btn_save: 'Save & find jobs →',
-    m_title: 'Matched for you', mode_sea: 'At sea', mode_shore: 'Ashore', btn_editcv: 'Edit CV',
+    m_title: 'Matched for you', mode_sea: 'At sea', mode_shore: 'Ashore', btn_editcv: 'Edit profile',
     list_sea: 'Vacancies', list_shore: 'Shore jobs', free_tail: 'first {n} free', premium_tail: 'Premium',
     btn_source: 'Source', btn_apply: 'Apply',
     dir_head: 'Career directions for you',
@@ -96,18 +96,24 @@ const I18N = {
     terms_open: 'Read the Terms', t_consent: 'Please accept the Terms to continue',
     pass_eyebrow: '★ CrewLink Pass',
     pass_sub: 'Unlock all matches and get new vacancies daily.',
-    sort_new: 'Sort · New', sort_best: 'Best match', sort_newest: 'Newest', sort_pay: 'Top pay',
+    sort_new: 'Sort · New', sort_best: 'Best & newest', sort_newest: 'Newest', sort_pay: 'Top pay',
+    entry_btn: 'Entry-level', entry_badge: 'Entry-level',
+    sal_btn: 'Vacancies by rank →', sal_title: 'Vacancies by rank', sal_sub: 'How many relevant jobs are in the system right now — updates continuously.', sal_jobs: 'jobs', stat_roles: 'roles', sal_empty: 'No vacancies yet.',
+    transfer_head: 'Transferable roles — by your skills',
+    transfer_chip: 'Career switch',
+    ws_live: 'live vacancies', ws_more: 'all roles →', ws_sources: 'sources', ws_roles: 'roles', ws_updated: 'updated live',
+    ws_which: 'Which roles are hiring most', ws_specialties: 'specialties', ws_more_roles: 'more roles · tap to see all',
     days_short: 'days',
     w_title: 'Your next job — at sea or ashore',
-    w_sub: 'Maritime vacancies from many sources, matched to you. Browse free — or build your CV for tailored matches and one-tap apply.',
+    w_sub: 'Maritime vacancies from many sources, matched to you. Browse free — or build your profile for tailored matches and one-tap apply.',
     w_sea_sub: 'Onboard contracts',
     w_shore_sub: 'Move to land',
     how_title: 'How it works',
     w_step1: 'Pick a direction and browse jobs',
-    w_step2: 'Build your CV — AI structures it in seconds',
+    w_step2: 'Build your profile — AI structures it in seconds',
     w_step3: 'Get matched and apply in one tap',
     w_build: 'Build my profile',
-    w_build_short: 'Build CV',
+    w_build_short: 'Build profile',
     cv_banner: 'Add your profile for tailored matches & one-tap apply.',
     ws_head: 'Search the wider web',
     m_empty: 'No matches in our own feeds right now — try the wider web below.',
@@ -123,15 +129,89 @@ const I18N = {
     t_pay_failed: 'Payment failed', t_invoice_err: 'Could not create invoice',
     t_apply_err: 'Could not generate the application', t_unlock_first: 'Unlock access to apply', t_error: 'Error',
   },
+  de: {
+    story_title: 'Erzähl uns von dir',
+    story_sub: 'Beschreibe dich in eigenen Worten — Dienstgrad, Erfahrung, Schiffstypen, Zertifikate, Kontakte. Ich erstelle dein Profil und finde passende Jobs.',
+    lbl_name: 'Dein Name', ph_name: 'z. B. John Smith', ph_first: 'z. B. John', ph_last: 'z. B. Smith',
+    lbl_story: 'Über dich und deine Erfahrung',
+    ph_story: 'z. B.: 2nd Engineer, 6 Jahre auf Tankern und Bulk Carrier. MAN B&W. STCW, COC gültig. Englisch Marlins 75. Verfügbar ab 15. Juli, möchte $7000+. Kontakt @mynick, mail@example.com',
+    btn_build: 'Profil erstellen',
+    ai_on: 'KI-Auswertung aktiv.', ai_off: 'Kein KI-Schlüssel — einfache Textauswertung wird genutzt.',
+    cv_title: 'Deine Angaben', cv_sub: 'Prüfen und bearbeiten. Wird zur Jobsuche genutzt.',
+    sec_contact: 'KONTAKT — ERFORDERLICH (damit Arbeitgeber antworten können)', sec_pro: 'BERUFLICH',
+    lbl_first: 'Vorname', lbl_last: 'Nachname', lbl_nationality: 'Nationalität',
+    lbl_country: 'Wohnsitzland', lbl_phone: 'Telefon / WhatsApp / Telegram', lbl_email: 'E-Mail',
+    ph_phone: '+49…', t_fill_required: 'Bitte alle Pflicht-Kontaktfelder ausfüllen', t_bad_email: 'Gültige E-Mail eingeben',
+    lbl_years: 'Erfahrung (Jahre)', lbl_english: 'Englisch', lbl_summary: 'Zusammenfassung',
+    lbl_certs: 'Zertifikate (kommagetrennt)', lbl_ranks: 'Dienstgrade', lbl_vessels: 'Schiffstypen',
+    lbl_salary: 'Wunschgehalt ab ($/Mon.)', btn_back: '← Zurück', btn_save: 'Speichern & Jobs finden →',
+    m_title: 'Für dich passend', mode_sea: 'Auf See', mode_shore: 'An Land', btn_editcv: 'Profil bearbeiten',
+    list_sea: 'Stellen', list_shore: 'Jobs an Land', free_tail: 'erste {n} gratis', premium_tail: 'Premium',
+    btn_source: 'Quelle', btn_apply: 'Bewerben',
+    dir_head: 'Karrierewege für dich',
+    eyebrow_about: 'Schritt 1 / 2 · Über dich',
+    eyebrow_review: 'Schritt 2 / 2 · Prüfen',
+    ai_hint: 'Je mehr Details (Dienstgrade, Schiffe, Maschinen, Häfen, Zertifikate), desto besser die Treffer. Nichts wird ohne deinen Tipp geteilt.',
+    lbl_message: 'Deine Nachricht',
+    why_fits: 'Warum es passt', matched_by: 'Gefunden über',
+    cert_hint: 'Für die Arbeit auf See brauchst du STCW Basic Safety Training, ein Seefahrtsbuch und ein gültiges Gesundheitszeugnis — auch für Bar-/Catering-Stellen auf Kreuzfahrt- und Passagierschiffen. Manche Reedereien verlangen zusätzlich Lebensmittelhygiene- oder Crowd-Management-Zertifikate.',
+    fit_rank: 'Passt zu deinem Dienstgrad', fit_role: 'Passt zu deiner Zielrolle', fit_salary: 'Gehalt erreicht dein Ziel',
+    prof_eyebrow: 'Mein Profil', prof_years: 'Jahre', prof_alerts: 'Benachrichtigungen', prof_edit: 'Profil bearbeiten',
+    prof_saved_jobs: 'Gespeicherte Jobs', prof_none: 'Nicht angegeben', prof_empty: 'Erstelle dein Profil, um es hier zu sehen.',
+    prof_contact: 'Kontakt', prof_lang: 'Sprache', prof_complete: 'Profil vollständig',
+    terms_eyebrow: 'Bedingungen', terms_title: 'AGB & Datenschutz-Einwilligung',
+    terms_intro: 'Mit dem Erstellen deines Profils stimmst du den folgenden Punkten zu. Lies sie und setze dann das Häkchen, um fortzufahren.',
+    terms_p1: 'Die von dir angegebenen Daten (Name, Nationalität, Land, Kontakte und berufliche Angaben) werden von CrewLink nur verwendet, um dich mit Stellen zusammenzubringen und Bewerbungen vorzubereiten, die du senden möchtest.',
+    terms_p2: 'Deine Daten werden nur an einen Recruiter oder Arbeitgeber weitergegeben, wenn du auf Senden tippst. Wir verkaufen deine Daten nicht.',
+    terms_p3: 'CrewLink ist ein Aggregator: Stellen werden aus Drittquellen gesammelt und auf das Original verlinkt. Wir sind weder Arbeitgeber noch Recruiter und übernehmen keine Garantie für Richtigkeit, Verfügbarkeit oder Seriosität einer Stelle und haften nicht für Handlungen oder Entscheidungen Dritter.',
+    terms_p4: 'Die Vermittlung über CrewLink ist kostenlos. Zahle niemals jemandem für einen Job und prüfe Recruiter stets unabhängig.',
+    terms_p5: 'Du kannst deine Daten jederzeit bearbeiten oder ihre Löschung verlangen.',
+    terms_consent: 'Ich stimme der Verarbeitung meiner personenbezogenen Daten zu und akzeptiere die AGB.',
+    terms_open: 'AGB lesen', t_consent: 'Bitte akzeptiere die AGB, um fortzufahren',
+    pass_eyebrow: '★ CrewLink Pass',
+    pass_sub: 'Alle Treffer freischalten und täglich neue Stellen erhalten.',
+    sort_new: 'Sortierung · Neu', sort_best: 'Beste & neueste', sort_newest: 'Neueste', sort_pay: 'Höchstes Gehalt',
+    entry_btn: 'Einstieg', entry_badge: 'Einstieg',
+    sal_btn: 'Stellen nach Rang →', sal_title: 'Stellen nach Rang', sal_sub: 'Wie viele passende Stellen aktuell im System sind — laufend aktualisiert.', sal_jobs: 'Stellen', stat_roles: 'Posten', sal_empty: 'Noch keine Stellen.',
+    transfer_head: 'Übertragbare Rollen — nach deinen Fähigkeiten',
+    transfer_chip: 'Wechsel an Land',
+    ws_live: 'aktuelle Stellen', ws_more: 'alle Rollen →', ws_sources: 'Quellen', ws_roles: 'Rollen', ws_updated: 'laufend aktualisiert',
+    ws_which: 'Welche Rollen stellen am meisten ein', ws_specialties: 'Berufe', ws_more_roles: 'weitere Rollen · alle ansehen',
+    days_short: 'Tage',
+    w_title: 'Dein nächster Job — auf See oder an Land',
+    w_sub: 'Maritime Stellen aus vielen Quellen, passend für dich. Kostenlos stöbern — oder Profil erstellen für maßgeschneiderte Treffer und Bewerbung mit einem Tipp.',
+    w_sea_sub: 'Bordverträge',
+    w_shore_sub: 'Wechsel an Land',
+    how_title: 'So funktioniert es',
+    w_step1: 'Richtung wählen und Jobs durchsuchen',
+    w_step2: 'Profil erstellen — KI strukturiert es in Sekunden',
+    w_step3: 'Passende Treffer erhalten und mit einem Tipp bewerben',
+    w_build: 'Profil erstellen',
+    w_build_short: 'Profil',
+    cv_banner: 'Profil hinzufügen für passende Treffer & Bewerbung mit einem Tipp.',
+    ws_head: 'Im weiteren Web suchen',
+    m_empty: 'Aktuell keine Treffer in unseren Feeds — versuche unten das weitere Web.',
+    saved_btn: 'Gespeichert', all_btn: '← Alle Jobs', alerts_on: 'Alarme: an', alerts_off: 'Alarme: aus',
+    lbl_regions: 'Bevorzugte Regionen (optional)', saved_empty: 'Noch keine gespeicherten Jobs. Tippe den Stern auf einer Karte.',
+    pay_hidden: '{n} weitere Job(s) verborgen.', pay_price: '{stars} ⭐ / {days} Tage', pay_unlock: 'Alle Jobs freischalten',
+    ap_title: 'Bewerbung bereit', ap_sub: 'Text prüfen und an den Recruiter senden.',
+    btn_copy: 'Kopieren', btn_send: 'Öffnen & senden', btn_close: 'Schließen',
+    ap_contacts: 'Kontakte: ', ap_contact_source: 'Kontakt steht in der Quelle — öffne den Link.',
+    t_connect: 'Server nicht erreichbar', t_more_story: 'Erzähl mir etwas mehr über dich',
+    t_parse_err: 'Auswertung fehlgeschlagen. Versuch es erneut.', t_copied: 'Kopiert', t_copy_manual: 'Manuell kopieren',
+    t_only_tg: 'Nur in Telegram verfügbar', t_premium_ok: 'Danke! Premium aktiviert',
+    t_pay_failed: 'Zahlung fehlgeschlagen', t_invoice_err: 'Rechnung konnte nicht erstellt werden',
+    t_apply_err: 'Bewerbung konnte nicht erstellt werden', t_unlock_first: 'Zugang freischalten zum Bewerben', t_error: 'Fehler',
+  },
   uk: {
     story_title: 'Розкажи про себе',
-    story_sub: 'Розкажи про себе вільним текстом — посада, стаж, типи суден, сертифікати, контакти. Я зберу твоє CV і підберу вакансії.',
+    story_sub: 'Розкажи про себе вільним текстом — посада, стаж, типи суден, сертифікати, контакти. Я зберу твій профіль і підберу вакансії.',
     lbl_name: "Твоє ім'я", ph_name: 'напр. Іван Петренко', ph_first: 'напр. Іван', ph_last: 'напр. Петренко',
     lbl_story: 'Про себе та свій досвід',
     ph_story: 'Напр.: 2nd Engineer, 6 років стажу на танкерах і bulk carrier. MAN B&W. STCW, COC дійсні. Англійська — Marlins 75. Готовий з 15 липня, бажано $7000+. Контакт: @mynick, mail@example.com',
-    btn_build: 'Зібрати CV',
+    btn_build: 'Зібрати профіль',
     ai_on: 'AI-розбір увімкнено.', ai_off: 'AI-ключ не задано — працює базовий розбір тексту.',
-    cv_title: 'Твоє CV', cv_sub: 'Перевір і поправ. Це використовується для підбору вакансій.',
+    cv_title: 'Твоя інформація', cv_sub: 'Перевір і поправ. Це використовується для підбору вакансій.',
     sec_contact: 'КОНТАКТИ — ОБОВ’ЯЗКОВО (щоб роботодавець міг відповісти)', sec_pro: 'ПРОФЕСІЙНЕ',
     lbl_first: 'Ім’я', lbl_last: 'Прізвище', lbl_nationality: 'Громадянство',
     lbl_country: 'Країна проживання', lbl_phone: 'Телефон / WhatsApp / Telegram', lbl_email: 'Email',
@@ -139,7 +219,7 @@ const I18N = {
     lbl_years: 'Стаж (років)', lbl_english: 'Англійська', lbl_summary: 'Підсумок',
     lbl_certs: 'Сертифікати (через кому)', lbl_ranks: 'Посади', lbl_vessels: 'Типи суден',
     lbl_salary: 'Бажана зарплата від ($/міс)', btn_back: '← Назад', btn_save: 'Зберегти і знайти роботу →',
-    m_title: 'Підбір під тебе', mode_sea: 'У морі', mode_shore: 'На березі', btn_editcv: 'Змінити CV',
+    m_title: 'Підбір під тебе', mode_sea: 'У морі', mode_shore: 'На березі', btn_editcv: 'Змінити профіль',
     list_sea: 'Вакансії', list_shore: 'Берегові вакансії', free_tail: 'безкоштовно перших {n}', premium_tail: 'Premium',
     btn_source: 'Джерело', btn_apply: 'Подати заявку',
     dir_head: 'Куди можна зійти на берег',
@@ -164,18 +244,24 @@ const I18N = {
     terms_open: 'Читати умови', t_consent: 'Прийми умови, щоб продовжити',
     pass_eyebrow: '★ CrewLink Pass',
     pass_sub: 'Відкрий усі збіги та отримуй нові вакансії щодня.',
-    sort_new: 'Сорт. · Нові', sort_best: 'Найкращі', sort_newest: 'Найновіші', sort_pay: 'За зарплатою',
+    sort_new: 'Сорт. · Нові', sort_best: 'Найкращі та нові', sort_newest: 'Найновіші', sort_pay: 'За зарплатою',
+    entry_btn: 'Старт у посаді', entry_badge: 'Старт у посаді',
+    sal_btn: 'Вакансії за посадою →', sal_title: 'Вакансії за посадою', sal_sub: 'Скільки релевантних вакансій зараз у системі — оновлюється постійно.', sal_jobs: 'вакансій', stat_roles: 'посад', sal_empty: 'Поки немає вакансій.',
+    transfer_head: 'Суміжні ролі — за твоїми навичками',
+    transfer_chip: 'Зміна сфери',
+    ws_live: 'актуальних вакансій', ws_more: 'усі посади →', ws_sources: 'джерел', ws_roles: 'посад', ws_updated: 'оновлюється наживо',
+    ws_which: 'Яких спеціальностей найбільше', ws_specialties: 'спеціальностей', ws_more_roles: 'інших ролей · показати всі',
     days_short: 'днів',
     w_title: 'Твоя наступна робота — у морі чи на березі',
-    w_sub: 'Морські вакансії з багатьох джерел, підібрані під тебе. Дивись безкоштовно — або збери CV для точного підбору та відгуку в один тап.',
+    w_sub: 'Морські вакансії з багатьох джерел, підібрані під тебе. Дивись безкоштовно — або збери профіль для точного підбору та відгуку в один тап.',
     w_sea_sub: 'Контракти на суднах',
     w_shore_sub: 'Перехід на берег',
     how_title: 'Як це працює',
     w_step1: 'Обери напрям і дивись вакансії',
-    w_step2: 'Збери CV — AI структурує за секунди',
+    w_step2: 'Збери профіль — AI структурує за секунди',
     w_step3: 'Отримуй збіги і відгукуйся в один тап',
     w_build: 'Зібрати профіль',
-    w_build_short: 'Зібрати CV',
+    w_build_short: 'Зібрати профіль',
     cv_banner: 'Додай профіль — точний підбір і відгук в один тап.',
     ws_head: 'Шукати ширше в інтернеті',
     m_empty: 'Поки немає збігів у наших джерелах — спробуй пошук в інтернеті нижче.',
@@ -193,13 +279,13 @@ const I18N = {
   },
   ru: {
     story_title: 'Расскажи о себе',
-    story_sub: 'Расскажи о себе свободным текстом — должность, стаж, типы судов, сертификаты, контакты. Я соберу твоё CV и подберу вакансии.',
+    story_sub: 'Расскажи о себе свободным текстом — должность, стаж, типы судов, сертификаты, контакты. Я соберу твой профиль и подберу вакансии.',
     lbl_name: 'Твоё имя', ph_name: 'напр. Иван Петров', ph_first: 'напр. Иван', ph_last: 'напр. Петров',
     lbl_story: 'О себе и своём опыте',
     ph_story: 'Напр.: 2nd Engineer, 6 лет стажа на танкерах и bulk carrier. MAN B&W. STCW, COC действительны. Английский — Marlins 75. Готов с 15 июля, желательно $7000+. Контакт: @mynick, mail@example.com',
-    btn_build: 'Собрать CV',
+    btn_build: 'Собрать профиль',
     ai_on: 'AI-разбор включён.', ai_off: 'AI-ключ не задан — работает базовый разбор текста.',
-    cv_title: 'Твоё CV', cv_sub: 'Проверь и поправь. Это используется для подбора вакансий.',
+    cv_title: 'Твоя информация', cv_sub: 'Проверь и поправь. Это используется для подбора вакансий.',
     sec_contact: 'КОНТАКТЫ — ОБЯЗАТЕЛЬНО (чтобы работодатель мог ответить)', sec_pro: 'ПРОФЕССИОНАЛЬНОЕ',
     lbl_first: 'Имя', lbl_last: 'Фамилия', lbl_nationality: 'Гражданство',
     lbl_country: 'Страна проживания', lbl_phone: 'Телефон / WhatsApp / Telegram', lbl_email: 'Email',
@@ -207,7 +293,7 @@ const I18N = {
     lbl_years: 'Стаж (лет)', lbl_english: 'Английский', lbl_summary: 'Резюме',
     lbl_certs: 'Сертификаты (через запятую)', lbl_ranks: 'Должности', lbl_vessels: 'Типы судов',
     lbl_salary: 'Желаемая зарплата от ($/мес)', btn_back: '← Назад', btn_save: 'Сохранить и найти работу →',
-    m_title: 'Подбор под тебя', mode_sea: 'В море', mode_shore: 'На берегу', btn_editcv: 'Изменить CV',
+    m_title: 'Подбор под тебя', mode_sea: 'В море', mode_shore: 'На берегу', btn_editcv: 'Изменить профиль',
     list_sea: 'Вакансии', list_shore: 'Береговые вакансии', free_tail: 'бесплатно первых {n}', premium_tail: 'Premium',
     btn_source: 'Источник', btn_apply: 'Откликнуться',
     dir_head: 'Куда можно сойти на берег',
@@ -232,18 +318,24 @@ const I18N = {
     terms_open: 'Читать условия', t_consent: 'Прими условия, чтобы продолжить',
     pass_eyebrow: '★ CrewLink Pass',
     pass_sub: 'Открой все совпадения и получай новые вакансии каждый день.',
-    sort_new: 'Сорт. · Новые', sort_best: 'Лучшие', sort_newest: 'Новые', sort_pay: 'По зарплате',
+    sort_new: 'Сорт. · Новые', sort_best: 'Лучшие и новые', sort_newest: 'Новые', sort_pay: 'По зарплате',
+    entry_btn: 'Старт в должности', entry_badge: 'Старт в должности',
+    sal_btn: 'Вакансии по должностям →', sal_title: 'Вакансии по должностям', sal_sub: 'Сколько релевантных вакансий сейчас в системе — обновляется постоянно.', sal_jobs: 'вакансий', stat_roles: 'должностей', sal_empty: 'Пока нет вакансий.',
+    transfer_head: 'Переходные роли — по твоим навыкам',
+    transfer_chip: 'Смена сферы',
+    ws_live: 'актуальных вакансий', ws_more: 'все должности →', ws_sources: 'источников', ws_roles: 'должностей', ws_updated: 'обновляется наживо',
+    ws_which: 'Каких специальностей больше всего', ws_specialties: 'специальностей', ws_more_roles: 'других ролей · показать все',
     days_short: 'дней',
     w_title: 'Твоя следующая работа — в море или на берегу',
-    w_sub: 'Морские вакансии из многих источников, подобранные под тебя. Смотри бесплатно — или собери CV для точного подбора и отклика в один тап.',
+    w_sub: 'Морские вакансии из многих источников, подобранные под тебя. Смотри бесплатно — или собери профиль для точного подбора и отклика в один тап.',
     w_sea_sub: 'Контракты на судах',
     w_shore_sub: 'Переход на берег',
     how_title: 'Как это работает',
     w_step1: 'Выбери направление и смотри вакансии',
-    w_step2: 'Собери CV — AI структурирует за секунды',
+    w_step2: 'Собери профиль — AI структурирует за секунды',
     w_step3: 'Получай совпадения и откликайся в один тап',
     w_build: 'Собрать профиль',
-    w_build_short: 'Собрать CV',
+    w_build_short: 'Собрать профиль',
     cv_banner: 'Добавь профиль — точный подбор и отклик в один тап.',
     ws_head: 'Искать шире в интернете',
     m_empty: 'Пока нет совпадений в наших источниках — попробуй поиск в интернете ниже.',
@@ -274,7 +366,7 @@ function applyI18n() {
   document.querySelectorAll('#langSwitch button').forEach((b) => b.classList.toggle('on', b.dataset.lang === state.lang));
   $('aiNote').textContent = state.me ? (state.me.aiEnabled ? t('ai_on') : t('ai_off')) : '';
   renderSortOptions();
-  if (state.me) { setNotifyBtn(); setSavedBtn(state.savedView); }
+  if (state.me) { setNotifyBtn(); setSavedBtn(state.savedView); setEntryBtn(); }
   if (state.lastMatches && !state.savedView) renderMatches(state.lastMatches); // re-render dynamic strings
 }
 
@@ -299,7 +391,7 @@ async function api(path, opts = {}) {
 }
 
 let currentScreen = 'screen-story';
-const BACK = { 'screen-story': 'screen-welcome', 'screen-cv': 'screen-story', 'screen-matches': 'screen-welcome', 'screen-profile': 'screen-welcome', 'screen-terms': 'screen-cv' };
+const BACK = { 'screen-story': 'screen-welcome', 'screen-cv': 'screen-story', 'screen-matches': 'screen-welcome', 'screen-profile': 'screen-welcome', 'screen-terms': 'screen-cv', 'screen-salaries': 'screen-welcome' };
 const inTelegram = !!(tg && tg.initData);
 
 function show(id) {
@@ -358,10 +450,35 @@ async function init() {
   // Always open on the home (welcome) screen, even for returning users.
   if (state.me.cv) renderCvForm(state.me.cv, state.me.profile);
   else if (state.me.name) $('name').value = state.me.name;
+  renderWelcomeStats(state.me.stats);
   show('screen-welcome');
 }
 
-// ---------- CV ----------
+// Welcome "hook": a bold bar chart of which specialties are hiring most (the
+// busiest ranks), with bars that animate their fill on load. Tapping it opens
+// the full vacancies-by-rank screen.
+function renderWelcomeStats(s) {
+  const box = $('welcomeStats');
+  if (!box) return;
+  const ranks = (s && s.topRanks) || [];
+  if (!ranks.length) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  $('wsRoles').textContent = s.roles;
+  $('wsSources').textContent = s.sources;
+  const more = Math.max(0, (s.roles || ranks.length) - ranks.length);
+  $('wsMore').textContent = more ? `+${more}` : '';
+  $('wsFoot').classList.toggle('hidden', !more);
+  const max = Math.max(1, ...ranks.map((r) => r.count));
+  $('wstatBars').innerHTML = ranks.map((r) => {
+    const pct = Math.max(8, Math.round((r.count / max) * 100));
+    return `<div class="ws-bar"><span class="ws-bar-l">${escapeHtml(r.label)}</span>` +
+      `<span class="ws-bar-t"><i data-w="${pct}"></i></span><span class="ws-bar-v">${r.count}</span></div>`;
+  }).join('');
+  // animate the fills (start at 0, transition to target on the next frame)
+  requestAnimationFrame(() => box.querySelectorAll('.ws-bar-t i').forEach((el) => { el.style.width = `${el.dataset.w}%`; }));
+}
+
+// ---------- profile ----------
 function renderChips(containerId, catalog, selectedSet) {
   const c = $(containerId);
   c.innerHTML = '';
@@ -487,7 +604,7 @@ async function loadMatches() {
   setSavedBtn(false);
   loading(true);
   try {
-    const data = await api(`/api/matches?sort=${encodeURIComponent(state.sort)}`);
+    const data = await api(`/api/matches?sort=${encodeURIComponent(state.sort)}${state.entry ? '&entry=1' : ''}`);
     state.lastMatches = data;
     renderMatches(data);
     show('screen-matches');
@@ -498,6 +615,34 @@ async function loadMatches() {
 
 function setToggle(mode) {
   document.querySelectorAll('#modeToggle button').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+}
+
+async function loadRankStats() {
+  loading(true);
+  try {
+    const data = await api('/api/rankstats');
+    show('screen-salaries');
+    renderRankStats(data);
+  } catch {
+    toast(t('t_connect'));
+  } finally {
+    loading(false);
+  }
+}
+function renderRankStats(data) {
+  const el = $('salaryList');
+  const items = data.items || [];
+  if (!items.length) { el.innerHTML = `<div class="empty-note">${t('sal_empty')}</div>`; return; }
+  const max = Math.max(1, ...items.map((r) => r.count));
+  const filled = items.filter((r) => r.count > 0).length;
+  const head = `<div class="stat-head">${data.totalVacancies} ${t('sal_jobs')} · ${filled}/${items.length} ${t('stat_roles')}</div>`;
+  el.innerHTML = head + items.map((r) => {
+    const pct = r.count ? Math.max(3, Math.round((r.count / max) * 100)) : 0;
+    return `<div class="sal-row${r.count ? '' : ' sal-zero'}">
+      <div class="sal-top"><span class="sal-rank">${escapeHtml(r.label)}</span><span class="sal-med">${r.count}</span></div>
+      <div class="sal-bar"><i style="width:${pct}%"></i></div>
+    </div>`;
+  }).join('');
 }
 
 const ICON_CHART = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 12 L4 8 L7 10 L10 5 L13 6" stroke="var(--accent)" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -546,6 +691,8 @@ function vacancyCard(m) {
   const chips = [];
   if (m.vessel) chips.push(`<span class="vchip">${escapeHtml(m.vessel)}</span>`);
   if (m.region) chips.push(`<span class="vchip">${escapeHtml(m.region)}</span>`);
+  if (m.entry) chips.push(`<span class="vchip entry-chip">${escapeHtml(t('entry_badge'))}</span>`);
+  if (m.transferable) chips.push(`<span class="vchip transfer-chip">${escapeHtml(t('transfer_chip'))}</span>`);
   const vchips = chips.length ? `<div class="vchips">${chips.join('')}</div>` : '';
   const salary = m.salary ? `<div class="salary">$${m.salary.toLocaleString('en-US')}<small>/ MO</small></div>` : '';
   const summary = m.summary ? `<p class="vsum">${escapeHtml(m.summary)}</p>` : '';
@@ -606,6 +753,10 @@ function setNotifyBtn() {
   b.classList.toggle('on', on);
   b.textContent = on ? t('alerts_on') : t('alerts_off');
 }
+function setEntryBtn() {
+  const b = $('entryBtn');
+  if (b) b.classList.toggle('on', state.entry);
+}
 
 async function loadSaved() {
   state.savedView = true;
@@ -618,6 +769,7 @@ async function loadSaved() {
     $('certHint').classList.add('hidden');
     $('directions').classList.add('hidden');
     $('webSearch').classList.add('hidden');
+    $('transferSection').classList.add('hidden');
     const pw = $('paywall');
     if (pw) pw.classList.add('hidden');
     $('matchMeta').textContent = `${t('saved_btn')}: ${items.length}`;
@@ -650,7 +802,16 @@ function renderMatches(data) {
     if (m.locked) card.querySelector('.scrim').onclick = pay;
     list.appendChild(card);
   }
+  // Sprinkle a few top transferable roles into the main list (by relevance), so
+  // some appear as you scroll; the rest go in the section at the end.
+  const transfer = (data.mode === 'shore' && Array.isArray(data.transferable)) ? data.transferable : [];
+  transfer.slice(0, 3).forEach((m, i) => {
+    const card = vacancyCard(m);
+    const ref = list.children[5 + i * 6];
+    if (ref) list.insertBefore(card, ref); else list.appendChild(card);
+  });
   bindCardActions(list);
+  renderTransferable(transfer.slice(3));
 
   const pw = $('paywall') || createPaywall();
   if (hasLocked) {
@@ -670,6 +831,18 @@ function renderMatches(data) {
   } else {
     pw.classList.add('hidden');
   }
+}
+
+function renderTransferable(items) {
+  const sec = $('transferSection');
+  const list = $('transferList');
+  if (!sec || !list) return;
+  items = Array.isArray(items) ? items : [];
+  if (!items.length) { sec.classList.add('hidden'); list.innerHTML = ''; return; }
+  sec.classList.remove('hidden');
+  list.innerHTML = '';
+  for (const m of items) list.appendChild(vacancyCard(m));
+  bindCardActions(list);
 }
 
 function createPaywall() {
@@ -841,6 +1014,7 @@ document.querySelectorAll('#screen-welcome .dir-card').forEach((b) => {
   };
 });
 $('buildProfileBtn').onclick = () => show('screen-story');
+$('welcomeStats').onclick = loadRankStats;
 $('bannerBuild').onclick = () => show('screen-story');
 $('closeSheet').onclick = () => { $('sheet').classList.add('hidden'); updateBack(); };
 $('backBtn').onclick = goBack;
@@ -858,6 +1032,7 @@ $('themeBtn').onclick = () => {
 
 $('savedBtn').onclick = () => (state.savedView ? loadMatches() : loadSaved());
 $('sortSel').onchange = (e) => { state.sort = e.target.value; loadMatches(); };
+$('entryBtn').onclick = () => { state.entry = !state.entry; setEntryBtn(); if (state.savedView) state.savedView = false; loadMatches(); };
 $('notifyBtn').onclick = async () => {
   const on = !state.me?.notify;
   try {

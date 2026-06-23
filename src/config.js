@@ -25,6 +25,23 @@ export const PORT = Number(process.env.PORT || 8080);
 // For local testing, point a tunnel (cloudflared/ngrok) at http://localhost:PORT.
 export const PUBLIC_URL = process.env.PUBLIC_URL || '';
 
+// Dev auth bypass: when '1', API requests with no/invalid Telegram initData fall
+// back to a fixed dev user so the Mini App opens in a plain browser / curl for
+// testing. SECURE BY DEFAULT — leave this UNSET in production (otherwise anyone
+// with the URL can call the API, including paid AI endpoints, as that dev user).
+export const ALLOW_DEV_AUTH = process.env.ALLOW_DEV_AUTH === '1';
+
+// --- Job-aggregator APIs (the legal way to pull LinkedIn/Indeed/Google-Jobs &
+//     shore maritime office roles — never scrape those sites directly). Each
+//     activates only when its key is present; otherwise the source is dormant.
+// Adzuna (free, sustainable): https://developer.adzuna.com — broad board
+//   aggregation, great for shore roles. Needs an app id + key.
+export const ADZUNA_APP_ID = process.env.ADZUNA_APP_ID || '';
+export const ADZUNA_APP_KEY = process.env.ADZUNA_APP_KEY || '';
+// JSearch (RapidAPI / OpenWeb Ninja): Google-for-Jobs incl. LinkedIn, Indeed,
+//   Glassdoor, ZipRecruiter. Free tier ~200 req/month, so it runs on a timer.
+export const JSEARCH_KEY = process.env.JSEARCH_KEY || '';
+
 // --- AI (Claude) ---
 export const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY || '';
 // User chose Haiku — cheap, fast, fine for CV extraction + application drafting.
@@ -69,9 +86,55 @@ export const SOURCES = [
     kind,
   })),
 
-  // --- At-sea: public Telegram vacancy channels (web preview, per-post links) ---
+  // --- OJ Crew (Offshore & Marine Recruitment): vacancies custom-post-type RSS.
+  //     No /vacancies/feed/ route, but the WP CPT feed query works and returns
+  //     the ~10 latest postings with direct per-vacancy links + salary in title. ---
+  { type: 'rss', name: 'OJ Crew', url: 'https://ojcrew.com/?post_type=vacancies&feed=rss2', kind: 'sea' },
+
+  // --- Port of Opportunities (Rotterdam port cluster) — shore/port-sector roles
+  //     (operations, logistics, surveying, technical, commercial) for seafarers
+  //     moving ashore. WP custom-post-type feed. ---
+  { type: 'rss', name: 'Port of Opportunities', url: 'https://portofopportunities.nl/?post_type=job-offer&feed=rss2', kind: 'shore' },
+  // NOTE: seamanjobs.com.ph / pinoyseaman.ph CPT feeds were evaluated but their
+  // public feeds are stale (postings dated 2024) — dropped to keep results fresh.
+  // maritime-zone.com / yotspot.com block non-browser fetches (Cloudflare 403).
+  // Growing PH/India/Indonesia coverage reliably needs active Telegram channels
+  // or a per-site scraper (see notes) rather than these stale/blocked feeds.
+
+  // --- At-sea: public Telegram vacancy channels (web preview, per-post links).
+  //     Mix of CIS + international/English channels for global reach. ---
   { type: 'telegram', name: '@crewingua', channel: 'crewingua', kind: 'sea' },
   { type: 'telegram', name: '@rekamore_su', channel: 'rekamore_su', kind: 'sea' },
+  { type: 'telegram', name: '@marineman_ltd', channel: 'marineman_ltd', kind: 'sea' },
+  { type: 'telegram', name: '@marinejobs', channel: 'marinejobs', kind: 'sea' },
+  { type: 'telegram', name: '@offshorevacancies', channel: 'offshorevacancies', kind: 'sea' },
+  { type: 'telegram', name: '@job_for_seaman', channel: 'job_for_seaman', kind: 'sea' },
+  { type: 'telegram', name: '@pervoemorskoe', channel: 'pervoemorskoe', kind: 'sea' },
+  { type: 'telegram', name: '@cvcrewcom', channel: 'cvcrewcom', kind: 'sea' },
+  { type: 'telegram', name: '@topcrewchannel', channel: 'topcrewchannel', kind: 'sea' },
+
+  // --- Job-aggregator APIs (dormant until keys are set in .env). Adzuna closes
+  //     the shore-jobs gap; JSearch pulls Google-for-Jobs (LinkedIn/Indeed/etc.)
+  //     on a timer because of its small free quota. classifyKind() decides
+  //     sea/shore per posting, so `kind` here is only a fallback. ---
+  ...(ADZUNA_APP_ID && ADZUNA_APP_KEY
+    ? [
+        // Maritime shore roles (superintendent/surveyor/crewing/port/…).
+        { type: 'jobapi', provider: 'adzuna', name: 'Adzuna',
+          countries: ['gb', 'nl', 'sg', 'de', 'us', 'in', 'pl', 'it'], everyMinutes: 720, kind: 'shore' },
+        // Transferable land roles for the "Ashore" hybrid (engineer→technical/
+        // industrial, deck→operations/logistics, cook→hospitality). Fewer
+        // countries to stay within the API budget; classifier/family decides fit.
+        { type: 'jobapi', provider: 'adzuna', name: 'Adzuna Transferable',
+          countries: ['gb', 'nl', 'de'],
+          queries: ['maintenance engineer', 'mechanical engineer', 'operations manager',
+            'logistics coordinator', 'production supervisor', 'facilities manager'],
+          everyMinutes: 720, kind: 'shore' },
+      ]
+    : []),
+  ...(JSEARCH_KEY
+    ? [{ type: 'jobapi', provider: 'jsearch', name: 'Google Jobs', everyMinutes: 720, kind: 'shore' }]
+    : []),
 
   // --- Demo seed: OFF in production (set USE_SEED=1 for offline/dev) so real
   //     users never see fake sample jobs with placeholder links ---

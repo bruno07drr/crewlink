@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DB_PATH } from './config.js';
-import { rankTier, classifyKind, extractShoreRoles } from './extract.js';
+import { rankTier, classifyKind, extractShoreRoles, extractRanks, extractVessel, extractRegion, extractEntry, isRelevantShoreJob } from './extract.js';
 
 // Resolve the DB path against the project root, not the current working
 // directory — so the bot finds the same database no matter where it's launched.
@@ -104,6 +104,8 @@ for (const sql of [
   "ALTER TABLE cv ADD COLUMN country TEXT NOT NULL DEFAULT ''",
   // Timestamp when the user accepted the Terms / data-processing consent.
   "ALTER TABLE cv ADD COLUMN consent_at TEXT",
+  // Entry-level / "старт в должности": 1 = posting welcomes no/min experience.
+  "ALTER TABLE vacancies ADD COLUMN entry INTEGER NOT NULL DEFAULT 0",
 ]) {
   try {
     db.exec(sql);
@@ -186,8 +188,8 @@ export function setRegions(id, regions) {
 
 // ---------- vacancies ----------
 const _insVac = db.prepare(`
-  INSERT INTO vacancies (source, external_id, url, title, raw_text, ranks, vessel, salary, posted_at, kind, shore_roles, region)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  INSERT INTO vacancies (source, external_id, url, title, raw_text, ranks, vessel, salary, posted_at, kind, shore_roles, region, entry)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT(source, external_id) DO NOTHING
 `);
 const _getVac = db.prepare('SELECT * FROM vacancies WHERE id = ?');
@@ -206,7 +208,8 @@ export function upsertVacancy(v) {
     v.postedAt || null,
     v.kind === 'shore' ? 'shore' : 'sea',
     JSON.stringify(v.shoreRoles || []),
-    v.region || null
+    v.region || null,
+    v.entry ? 1 : 0
   );
   if (res.changes > 0) {
     return _getVac.get(res.lastInsertRowid);
@@ -223,7 +226,7 @@ const _untagged = db.prepare(
 );
 const _updTags = db.prepare(`
   UPDATE vacancies
-  SET kind = ?, ranks = ?, vessel = ?, shore_roles = ?, region = ?, summary = ?, ai_tagged = 1
+  SET kind = ?, ranks = ?, vessel = ?, shore_roles = ?, region = ?, summary = ?, entry = ?, ai_tagged = 1
   WHERE id = ?
 `);
 export function selectUntagged(limit = 50) {
@@ -237,6 +240,7 @@ export function updateVacancyTags(id, t) {
     JSON.stringify(t.shoreRoles || []),
     t.region || null,
     t.summary || '',
+    t.entry ? 1 : 0,
     id
   );
 }
@@ -250,7 +254,7 @@ export function untaggedCount() {
 export function findVacancies(filter, limit = 5, offset = 0, sort = 'best') {
   const rows = db
     .prepare(
-      "SELECT * FROM vacancies WHERE COALESCE(posted_at, fetched_at) >= datetime('now', '-90 days') ORDER BY COALESCE(posted_at, fetched_at) DESC LIMIT 500"
+      "SELECT * FROM vacancies WHERE COALESCE(posted_at, fetched_at) >= datetime('now', '-90 days') ORDER BY COALESCE(posted_at, fetched_at) DESC LIMIT 1500"
     )
     .all();
   const matched = rows.filter((r) => matchesRow(r, filter));
@@ -267,11 +271,18 @@ export function findVacancies(filter, limit = 5, offset = 0, sort = 'best') {
     seen.add(key);
     deduped.push(r);
   }
-  // Final display order: best match (score) / newest / top pay.
+  // Final display order:
+  //   'best' (default) = relevance + freshness blended, so the strongest fits
+  //          that are also recent float to the top (a great match posted today
+  //          beats an equal match from six weeks ago).
+  //   'new'  = strictly newest first.
+  //   'pay'  = highest salary first, relevance as tie-breaker.
   const dateOf = (r) => new Date(r.posted_at || r.fetched_at || 0).getTime() || 0;
+  const ageDays = (r) => (Date.now() - dateOf(r)) / 86400000;
+  const recencyBonus = (r) => { const a = ageDays(r); return a <= 7 ? 3 : a <= 21 ? 2 : a <= 45 ? 1 : 0; };
   if (sort === 'new') deduped.sort((a, b) => dateOf(b) - dateOf(a));
   else if (sort === 'pay') deduped.sort((a, b) => (b.salary || 0) - (a.salary || 0) || scoreRow(b, filter) - scoreRow(a, filter));
-  // 'best' keeps the score order already applied.
+  else deduped.sort((a, b) => (scoreRow(b, filter) + recencyBonus(b)) - (scoreRow(a, filter) + recencyBonus(a)) || dateOf(b) - dateOf(a));
   return { total: deduped.length, items: deduped.slice(offset, offset + limit) };
 }
 
@@ -289,14 +300,11 @@ export function matchesRow(row, filter) {
   // first, then vessel (sea only) and region — so "bulk" returns only bulk,
   // never tankers, and a region pick returns only that region.
   if (mode === 'shore') {
-    const targets = filter.shoreTargets;
-    if (targets?.length) {
-      const sr = JSON.parse(row.shore_roles || '[]');
-      if (!sr.some((r) => inTargets(r, targets))) return false;
-    } else if (filter.shore_roles?.length) {
-      const sr = JSON.parse(row.shore_roles || '[]');
-      if (!sr.some((r) => filter.shore_roles.includes(r))) return false;
-    }
+    // Shore is an EXPLORE-land mode: a seafarer moving ashore (or with a mixed
+    // background, e.g. "programmer + seafarer") can fit a wide range of port /
+    // maritime-office roles — operations, logistics, technical, commercial, IT,
+    // admin. So we do NOT hard-filter by role here; every shore/port posting
+    // passes and scoreRow ranks the best-fitting roles (and region) to the top.
   } else {
     const targets = filter.seaTargets;
     if (targets?.length) {
@@ -308,6 +316,9 @@ export function matchesRow(row, filter) {
     }
     if (filter.vessels?.length && !(row.vessel && filter.vessels.includes(row.vessel))) return false;
   }
+  // Entry-level: when the "start in rank" filter is on, keep only postings that
+  // welcome candidates with no/minimal experience.
+  if (filter.entry && !row.entry) return false;
   // Region is NOT a hard filter — seafarers join ships in any region. It only
   // ranks matching-region vacancies higher (scoreRow), so your region shows first.
   return true;
@@ -381,6 +392,46 @@ export function reclassifyKinds() {
   return changed;
 }
 
+// Re-extract ranks over stored rows after the taxonomy/aliases grow (e.g. adding
+// "First Officer" → chief_officer). UNIONs freshly-matched ranks into each row so
+// the new buckets take effect immediately without a paid AI re-tag, and fills a
+// missing vessel/region. Free, idempotent — safe to run on every boot.
+const _allVacForRanks = db.prepare('SELECT id, title, raw_text, ranks, vessel, region, entry FROM vacancies');
+const _updRanksRow = db.prepare('UPDATE vacancies SET ranks = ?, vessel = ?, region = ?, entry = ? WHERE id = ?');
+export function reExtractRanks() {
+  let changed = 0;
+  for (const r of _allVacForRanks.all()) {
+    const text = `${r.title}\n${r.raw_text}`;
+    const existing = JSON.parse(r.ranks || '[]');
+    const merged = [...new Set([...existing, ...extractRanks(text)])];
+    const newRanks = JSON.stringify(merged);
+    const vessel = r.vessel || extractVessel(text) || null;
+    const region = r.region || extractRegion(text) || null;
+    const entry = extractEntry(text) ? 1 : 0;
+    if (newRanks !== (r.ranks || '[]') || vessel !== r.vessel || region !== r.region || entry !== (r.entry || 0)) {
+      _updRanksRow.run(newRanks, vessel, region, entry, r.id);
+      changed++;
+    }
+  }
+  return changed;
+}
+
+// Remove broad-aggregator (Adzuna/JSearch) rows that aren't actually maritime —
+// their keyword matching bleeds in unrelated industries. Curated maritime/port
+// feeds are never touched. Idempotent; safe on every boot.
+const _apiRowsForPrune = db.prepare("SELECT id, title, raw_text FROM vacancies WHERE source LIKE 'Adzuna%' OR source = 'Google Jobs'");
+const _delVacById = db.prepare('DELETE FROM vacancies WHERE id = ?');
+export function pruneNonMaritimeApi() {
+  let removed = 0;
+  for (const r of _apiRowsForPrune.all()) {
+    if (!isRelevantShoreJob(`${r.title}\n${r.raw_text}`)) {
+      _delVacById.run(r.id);
+      removed++;
+    }
+  }
+  return removed;
+}
+
 // ---------- favorites ----------
 const _addFav = db.prepare(
   'INSERT OR IGNORE INTO favorites (user_id, vacancy_id) VALUES (?, ?)'
@@ -426,6 +477,23 @@ export function stats() {
     .prepare('SELECT source, COUNT(*) AS n FROM vacancies GROUP BY source ORDER BY n DESC')
     .all();
   return { vac, usr, sub, bySource };
+}
+
+// ---------- rank statistics ----------
+// Live count of how many relevant sea vacancies are currently in the system per
+// rank. No salary figures (pay varies wildly by vessel/company/region — an
+// "average" is misleading); just an honest, always-fresh count of open jobs.
+const _seaRanksForCount = db.prepare(
+  "SELECT ranks FROM vacancies WHERE kind = 'sea' AND COALESCE(posted_at, fetched_at) >= datetime('now', '-90 days')"
+);
+export function rankCounts() {
+  const counts = {};
+  for (const r of _seaRanksForCount.all()) {
+    let ranks;
+    try { ranks = JSON.parse(r.ranks || '[]'); } catch { ranks = []; }
+    for (const id of ranks) counts[id] = (counts[id] || 0) + 1;
+  }
+  return counts;
 }
 
 // ---------- CV ----------
