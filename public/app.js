@@ -108,6 +108,10 @@ const I18N = {
     w_sub: 'Maritime vacancies from many sources, matched to you. Browse free — or build your profile for tailored matches and one-tap apply.',
     w_sea_sub: 'Onboard contracts',
     w_shore_sub: 'Move to land',
+    ai_tag: 'AI-matched jobs',
+    w_eyebrow: 'CrewLink · Maritime vacancies',
+    w_sublabel: '15 crewing sources · matched by AI',
+    w_sec_dir: '§ 1 · Choose direction',
     how_title: 'How it works',
     w_step1: 'Pick a direction and browse jobs',
     w_step2: 'Build your profile — AI structures it in seconds',
@@ -121,6 +125,9 @@ const I18N = {
     lbl_regions: 'Preferred regions (optional)', saved_empty: 'No saved jobs yet. Tap the star on a card.',
     pay_hidden: '{n} more job(s) hidden.', pay_price: '{stars} ⭐ / {days} days', pay_unlock: 'Unlock all jobs',
     ap_title: 'Application ready', ap_sub: 'Review the text and send it to the recruiter.',
+    ap_title_site: 'Cover note ready', ap_source_note: 'This employer accepts applications on their own site. Copy the note below and paste it there.',
+    lbl_cover: 'Cover note', ap_send_tg: 'Message on Telegram', ap_send_email: 'Send email', ap_open_site: 'Open on site →',
+    btn_write: 'Message recruiter', btn_cover: 'Cover note', ap_safety: 'CrewLink is an aggregator and does not represent employers. Never pay to get a job.',
     btn_copy: 'Copy', btn_send: 'Open & send', btn_close: 'Close',
     ap_contacts: 'Contacts: ', ap_contact_source: 'Contact is in the source — open the link.',
     t_connect: 'Could not reach the server', t_more_story: 'Tell me a bit more about yourself',
@@ -182,6 +189,10 @@ const I18N = {
     w_sub: 'Maritime Stellen aus vielen Quellen, passend für dich. Kostenlos stöbern — oder Profil erstellen für maßgeschneiderte Treffer und Bewerbung mit einem Tipp.',
     w_sea_sub: 'Bordverträge',
     w_shore_sub: 'Wechsel an Land',
+    ai_tag: 'KI-gestützte Suche',
+    w_eyebrow: 'CrewLink · Maritime Stellen',
+    w_sublabel: '15 Crewing-Quellen · KI-Matching',
+    w_sec_dir: '§ 1 · Richtung wählen',
     how_title: 'So funktioniert es',
     w_step1: 'Richtung wählen und Jobs durchsuchen',
     w_step2: 'Profil erstellen — KI strukturiert es in Sekunden',
@@ -195,6 +206,9 @@ const I18N = {
     lbl_regions: 'Bevorzugte Regionen (optional)', saved_empty: 'Noch keine gespeicherten Jobs. Tippe den Stern auf einer Karte.',
     pay_hidden: '{n} weitere Job(s) verborgen.', pay_price: '{stars} ⭐ / {days} Tage', pay_unlock: 'Alle Jobs freischalten',
     ap_title: 'Bewerbung bereit', ap_sub: 'Text prüfen und an den Recruiter senden.',
+    ap_title_site: 'Anschreiben bereit', ap_source_note: 'Dieser Arbeitgeber nimmt Bewerbungen auf der eigenen Seite an. Kopiere den Text unten und füge ihn dort ein.',
+    lbl_cover: 'Anschreiben', ap_send_tg: 'Auf Telegram schreiben', ap_send_email: 'E-Mail senden', ap_open_site: 'Auf der Seite öffnen →',
+    btn_write: 'Recruiter schreiben', btn_cover: 'Anschreiben', ap_safety: 'CrewLink ist ein Aggregator und vertritt keine Arbeitgeber. Zahle niemals für eine Stelle.',
     btn_copy: 'Kopieren', btn_send: 'Öffnen & senden', btn_close: 'Schließen',
     ap_contacts: 'Kontakte: ', ap_contact_source: 'Kontakt steht in der Quelle — öffne den Link.',
     t_connect: 'Server nicht erreichbar', t_more_story: 'Erzähl mir etwas mehr über dich',
@@ -256,6 +270,10 @@ const I18N = {
     w_sub: 'Морські вакансії з багатьох джерел, підібрані під тебе. Дивись безкоштовно — або збери профіль для точного підбору та відгуку в один тап.',
     w_sea_sub: 'Контракти на суднах',
     w_shore_sub: 'Перехід на берег',
+    ai_tag: 'AI-підбір вакансій',
+    w_eyebrow: 'CrewLink · Морські вакансії',
+    w_sublabel: '15 джерел · підбір на AI',
+    w_sec_dir: '§ 1 · Обери напрям',
     how_title: 'Як це працює',
     w_step1: 'Обери напрям і дивись вакансії',
     w_step2: 'Збери профіль — AI структурує за секунди',
@@ -269,6 +287,9 @@ const I18N = {
     lbl_regions: 'Бажані регіони (необовʼязково)', saved_empty: 'Поки немає збережених. Тисни зірку на картці.',
     pay_hidden: 'Ще {n} вакансій сховано.', pay_price: '{stars} ⭐ / {days} днів', pay_unlock: 'Відкрити всі вакансії',
     ap_title: 'Заявка готова', ap_sub: 'Перевір текст і надішли рекрутеру.',
+    ap_title_site: 'Супровідний лист готовий', ap_source_note: 'Цей роботодавець приймає відгуки на своєму сайті. Скопіюй текст нижче і встав його там.',
+    lbl_cover: 'Супровідний лист', ap_send_tg: 'Написати в Telegram', ap_send_email: 'Надіслати email', ap_open_site: 'Відкрити на сайті →',
+    btn_write: 'Написати рекрутеру', btn_cover: 'Супровідний лист', ap_safety: 'CrewLink — агрегатор, ми не представляємо роботодавця. Ніколи не платіть за працевлаштування.',
     btn_copy: 'Копіювати', btn_send: 'Відкрити і надіслати', btn_close: 'Закрити',
     ap_contacts: 'Контакти: ', ap_contact_source: 'Контакт у джерелі — відкрий посилання.',
     t_connect: 'Не вдалося підключитися до сервера', t_more_story: 'Розкажи трохи більше про себе',
@@ -330,6 +351,10 @@ const I18N = {
     w_sub: 'Морские вакансии из многих источников, подобранные под тебя. Смотри бесплатно — или собери профиль для точного подбора и отклика в один тап.',
     w_sea_sub: 'Контракты на судах',
     w_shore_sub: 'Переход на берег',
+    ai_tag: 'AI-подбор вакансий',
+    w_eyebrow: 'CrewLink · Морские вакансии',
+    w_sublabel: '15 источников · подбор на AI',
+    w_sec_dir: '§ 1 · Выбери направление',
     how_title: 'Как это работает',
     w_step1: 'Выбери направление и смотри вакансии',
     w_step2: 'Собери профиль — AI структурирует за секунды',
@@ -343,6 +368,9 @@ const I18N = {
     lbl_regions: 'Желаемые регионы (необязательно)', saved_empty: 'Пока нет сохранённых. Жми звезду на карточке.',
     pay_hidden: 'Ещё {n} вакансий скрыто.', pay_price: '{stars} ⭐ / {days} дней', pay_unlock: 'Открыть все вакансии',
     ap_title: 'Заявка готова', ap_sub: 'Проверь текст и отправь рекрутёру.',
+    ap_title_site: 'Сопроводительное готово', ap_source_note: 'Этот работодатель принимает отклики на своём сайте. Скопируй текст ниже и вставь его там.',
+    lbl_cover: 'Сопроводительное письмо', ap_send_tg: 'Написать в Telegram', ap_send_email: 'Отправить email', ap_open_site: 'Открыть на сайте →',
+    btn_write: 'Написать рекрутёру', btn_cover: 'Сопроводительное', ap_safety: 'CrewLink — агрегатор, мы не представляем работодателя. Никогда не платите за трудоустройство.',
     btn_copy: 'Копировать', btn_send: 'Открыть и отправить', btn_close: 'Закрыть',
     ap_contacts: 'Контакты: ', ap_contact_source: 'Контакт в источнике — открой ссылку.',
     t_connect: 'Не удалось подключиться к серверу', t_more_story: 'Расскажи чуть больше о себе',
@@ -868,9 +896,21 @@ async function apply(id) {
       c.email && `${IC.mail}${escapeHtml(c.email)}`,
       c.phone && `${IC.phone}${escapeHtml(c.phone)}`,
     ].filter(Boolean);
-    $('applyContacts').innerHTML = parts.length
-      ? parts.join('<i class="sep">·</i>')
-      : `<span class="muted">${t('ap_contact_source')}</span>`;
+    // Adaptive: real send (telegram/email) vs. apply on the employer's own site.
+    const kind = state.destination?.kind || 'source';
+    const onSite = kind === 'source';
+    $('applyContacts').innerHTML = onSite
+      ? ''
+      : parts.length
+        ? parts.join('<i class="sep">·</i>')
+        : `<span class="muted">${t('ap_contact_source')}</span>`;
+    $('applyContacts').classList.toggle('hidden', onSite);
+    $('applyTitle').textContent = onSite ? t('ap_title_site') : t('ap_title');
+    $('applySourceNote').classList.toggle('hidden', !onSite);
+    $('applyContactSub').classList.toggle('hidden', onSite);
+    $('applyMsgLabel').textContent = onSite ? t('lbl_cover') : t('lbl_message');
+    $('sendApplyLabel').textContent =
+      kind === 'telegram' ? t('ap_send_tg') : kind === 'email' ? t('ap_send_email') : t('ap_open_site');
     $('sheet').classList.remove('hidden');
     updateBack();
   } catch {

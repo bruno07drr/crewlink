@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DB_PATH } from './config.js';
-import { rankTier, classifyKind, extractShoreRoles, extractRanks, extractVessel, extractRegion, extractEntry, isRelevantShoreJob } from './extract.js';
+import { rankTier, classifyKind, extractShoreRoles, extractRanks, extractVessel, extractRegion, extractEntry, isRelevantShoreJob, looksLikeScam } from './extract.js';
 
 // Resolve the DB path against the project root, not the current working
 // directory — so the bot finds the same database no matter where it's launched.
@@ -196,6 +196,8 @@ const _getVac = db.prepare('SELECT * FROM vacancies WHERE id = ?');
 
 // Returns the inserted vacancy row if it is new, otherwise null.
 export function upsertVacancy(v) {
+  // Anti-scam gate: never ingest fake-credential / "buy documents" / pay-to-hire posts.
+  if (looksLikeScam(`${v.title || ''}\n${v.rawText || ''}`)) return null;
   const res = _insVac.run(
     v.source,
     v.externalId,
@@ -233,6 +235,11 @@ export function selectUntagged(limit = 50) {
   return _untagged.all(limit);
 }
 export function updateVacancyTags(id, t) {
+  // The AI read it and judged it a scam (fake docs / pay-to-hire) — drop it, don't store.
+  if (t.is_scam) {
+    _delVacById.run(id);
+    return;
+  }
   _updTags.run(
     t.kind === 'shore' ? 'shore' : 'sea',
     JSON.stringify(t.ranks || []),
@@ -425,6 +432,22 @@ export function pruneNonMaritimeApi() {
   let removed = 0;
   for (const r of _apiRowsForPrune.all()) {
     if (!isRelevantShoreJob(`${r.title}\n${r.raw_text}`)) {
+      _delVacById.run(r.id);
+      removed++;
+    }
+  }
+  return removed;
+}
+
+// Anti-scam sweep: drop fake-credential / "buy documents" / pay-to-hire posts that
+// slipped in before the gate, plus anything the AI summary itself flagged as a scam.
+// Idempotent; safe on every boot.
+const _allRowsForScam = db.prepare('SELECT id, title, raw_text, summary FROM vacancies');
+const _SCAM_SUMMARY = /\b(scam|fraud|fraudulent)\b|fake\s+(maritime\s+)?(credential|certificate|document|diploma)/i;
+export function pruneScam() {
+  let removed = 0;
+  for (const r of _allRowsForScam.all()) {
+    if (looksLikeScam(`${r.title}\n${r.raw_text}`) || _SCAM_SUMMARY.test(r.summary || '')) {
       _delVacById.run(r.id);
       removed++;
     }

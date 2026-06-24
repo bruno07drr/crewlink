@@ -4,7 +4,7 @@ import {
   RANKS, VESSELS, SHORE_ROLES, REGIONS,
   RANK_LABEL, VESSEL_LABEL, SHORE_LABEL,
   extractRanks, extractVessel, extractVessels, extractSalary, extractShoreRoles, extractRegion,
-  deriveShoreTargets, classifyKind, extractEntry,
+  deriveShoreTargets, classifyKind, extractEntry, looksLikeScam,
 } from './extract.js';
 import { extractContacts } from './contacts.js';
 
@@ -34,15 +34,17 @@ const TAG_SCHEMA = {
     region: { type: 'string', enum: [...REGION_IDS, 'none'], description: 'Coarse region, or "none".' },
     entry: { type: 'boolean', description: 'true if the posting welcomes candidates with NO or MINIMAL experience in the rank — a first contract in a position, a step-up ("на повышение"), trainee/cadet, or "no experience required". false if it demands prior experience in that rank.' },
     summary: { type: 'string', description: 'One short plain-English sentence: what this job actually is.' },
+    is_scam: { type: 'boolean', description: 'true if this is NOT a real job: a service selling fake/forged certificates, COC, diplomas, seaman books or documents; a "guaranteed job for a fee" offer; or any fraudulent posting. false for a genuine vacancy.' },
   },
-  required: ['kind', 'ranks', 'vessels', 'shore_roles', 'region', 'entry', 'summary'],
+  required: ['kind', 'ranks', 'vessels', 'shore_roles', 'region', 'entry', 'summary', 'is_scam'],
 };
 
 const TAG_SYSTEM =
   'You read a single maritime job posting and output structured tags. ' +
   "Decide kind from the content: 'sea' for an onboard contract (joining a vessel, contract in months, a rank served on board), " +
   "'shore' for an office / shore-based role. List only the ranks, vessels, and shore roles the posting is genuinely for, " +
-  'mapped to the provided id lists. Write one short plain-English sentence describing what the job is. Be faithful — never invent.';
+  'mapped to the provided id lists. Write one short plain-English sentence describing what the job is. Be faithful — never invent. ' +
+  'Set is_scam=true if the posting is not a real vacancy but a service selling fake/forged certificates, COC, diplomas, seaman books or documents, or a "guaranteed job for a fee" / pay-to-be-hired offer.';
 
 const TAG_TAXONOMY =
   `Rank ids: ${RANKS.map((r) => `${r.id} (${r.label})`).join(', ')}\n` +
@@ -64,6 +66,7 @@ function heuristicTags(text) {
     region: extractRegion(t),
     entry: extractEntry(t),
     summary: '',
+    is_scam: looksLikeScam(t),
   };
 }
 
@@ -82,6 +85,7 @@ function mergeTags(ai, base) {
     region: ai.region && ai.region !== 'none' ? ai.region : base.region,
     entry: !!(ai.entry || base.entry),
     summary: (ai.summary || base.summary || '').trim(),
+    is_scam: !!(ai.is_scam || base.is_scam),
   };
 }
 

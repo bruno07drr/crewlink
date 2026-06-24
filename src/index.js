@@ -3,7 +3,7 @@ import { BOT_TOKEN, PUBLIC_URL } from './config.js';
 import { bot } from './bot.js';
 import { createServer } from './server.js';
 import { runRefresh, startScheduler } from './scheduler.js';
-import { reclassifyKinds, reExtractRanks, pruneNonMaritimeApi, selectUntagged, updateVacancyTags, untaggedCount } from './db.js';
+import { reclassifyKinds, reExtractRanks, pruneNonMaritimeApi, pruneScam, selectUntagged, updateVacancyTags, untaggedCount } from './db.js';
 import { tagVacancy, aiEnabled } from './ai.js';
 
 // Start the Mini App web server IMMEDIATELY so the port is reachable in <1s; the
@@ -23,6 +23,8 @@ console.log(`Mini App server on http://localhost:${process.env.PORT || 8080} —
   if (reranked) console.log(`[startup] re-extracted ranks on ${reranked} vacancies`);
   const pruned = pruneNonMaritimeApi();
   if (pruned) console.log(`[startup] pruned ${pruned} non-maritime API vacancies`);
+  const descammed = pruneScam();
+  if (descammed) console.log(`[startup] pruned ${descammed} scam / fake-credential vacancies`);
 })().catch((e) => console.error('[startup] background refresh failed:', e.message));
 
 // AI vacancy understanding (background, non-blocking): Claude reads each posting

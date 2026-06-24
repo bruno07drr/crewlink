@@ -4,35 +4,56 @@
 :root {
   /* Brand dark palette — hardcoded (NOT bound to Telegram theme vars), so the app
      is always dark by default regardless of the user's Telegram theme. Light is
-     opt-in via the .theme-light class (header toggle). */
-  --bg: #0B1117;
-  --surface: #131B23;
-  --surface-2: #1A242E;
-  --border: #243038;
+     opt-in via the .theme-light class (header toggle).
+     v2 "maritime institution" re-skin: deeper ink, structural blue alongside brass. */
+  --bg: #08111B;                /* was #0B1117 — deeper, slight blue undertone */
+  --bg-2: #0D1620;              /* chart panel / paywall base */
+  --surface: #131C26;
+  --surface-2: #1A2530;
+  --border: #243240;
   --text: #E6ECF1;
+  --text-2: #D6DEE6;            /* "why this fits" body */
+  --text-3: #B7C2CE;            /* secondary body */
   --muted: #8A98A6;
-  --faint: #4A5660;
+  --muted-2: #6B7B8A;           /* darker meta */
+  --faint: #4F6580;
   --accent: #D9A441;            /* brass — brand-side, not bound to tg button color */
-  --accent-soft: rgba(217, 164, 65, 0.14);
-  --accent-bdr: rgba(217, 164, 65, 0.35);
-  --on-accent: #0B1117;
+  --accent-soft: rgba(217, 164, 65, 0.10);
+  --accent-bdr: rgba(217, 164, 65, 0.40);
+  --on-accent: #08111B;
+  /* structural blue — institutional secondary (NEW) */
+  --blue: #2F6090;              /* rules, sheet handle, chart track, chip border */
+  --blue-deep: #16344F;         /* chart-bar track fill, paywall gradient stop */
+  --blue-soft: rgba(47, 96, 144, 0.18);
+  --blue-text: #6FA0CC;
   --success: #6FD0AB;
   --warning: #E2B567;
   --danger: #E07B75;
-  --sheet-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4);
+  --sheet-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
 }
 .theme-light {
-  --bg: #F4F5F7;
+  --bg: #F4F2EC;                /* slight warm shift to read "paper" */
+  --bg-2: #ECEAE2;
   --surface: #FFFFFF;
-  --surface-2: #ECEEF1;
-  --border: #DDE2E7;
+  --surface-2: #F1EEE5;
+  --border: #D7D2C4;
   --text: #0F1820;
+  --text-2: #2A323B;
+  --text-3: #4F555D;
   --muted: #5B6A78;
-  --faint: #B4BCC4;
+  --muted-2: #6B6F75;
+  --faint: #8E939A;
   --accent: #B57E1F;
   --accent-soft: rgba(181, 126, 31, 0.10);
   --accent-bdr: rgba(181, 126, 31, 0.35);
   --on-accent: #FFFFFF;
+  --blue: #1E4E7A;
+  --blue-deep: #DDE6EF;
+  --blue-soft: rgba(30, 78, 122, 0.10);
+  --blue-text: #1E4E7A;
+  --success: #2C7A55;
+  --warning: #8E6314;
+  --danger: #A23A35;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -63,7 +84,7 @@ body { max-width: 480px; margin: 0 auto; height: 100vh; height: 100dvh;
   /* welcome → centred two-column landing that fills the space */
   #screen-welcome { max-width: 980px; min-height: calc(100dvh - 150px); display: grid;
     gap: 14px 26px; grid-template-columns: 1fr 1fr;
-    grid-template-areas: "hero hero" "stats stats" "dir how" "cta cta"; align-content: center; }
+    grid-template-areas: "hero hero" "dir how" "cta cta" "stats stats"; align-content: center; }
   #screen-welcome .hero { grid-area: hero; padding-top: 0; }
   #screen-welcome #welcomeStats { grid-area: stats; margin: 0; }
   #screen-welcome .hero h1 { font-size: 30px; }
@@ -207,12 +228,25 @@ button:disabled { opacity: 0.45; }
 .hero h1 { font-size: 24px; margin: 6px 0 8px; }
 .hero .subtitle { margin: 0 auto; max-width: 360px; }
 .dir-cards { display: flex; gap: 12px; margin: 20px 0; }
-.dir-card { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; cursor: pointer; text-align: left; }
+.dir-card { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 24px 16px 20px; cursor: pointer; text-align: center; position: relative; overflow: hidden; }
+.dir-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent); }
+.dir-card[data-mode="shore"]::before { background: var(--blue); }
 .dir-card:active { border-color: var(--accent); }
-.dir-card svg { color: var(--accent); margin-bottom: 6px; }
-.dir-card b { font-size: 16px; font-weight: 600; color: var(--text); }
-.dir-card span { font-size: 12px; color: var(--muted); }
+.dir-card .dir-ic { width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; margin-bottom: 10px; color: var(--accent);
+  background: var(--accent-soft); border: 1px solid var(--accent-bdr); }
+.dir-card[data-mode="shore"] .dir-ic { color: var(--blue-text);
+  background: var(--blue-soft); border-color: rgba(47, 96, 144, 0.40); }
+.dir-card b { font-size: 17px; font-weight: 600; color: var(--text); }
+.dir-card span { font-size: 12.5px; color: var(--muted); }
+/* AI credit chip — blue (tech) + brass dot: "the AI does the work" */
+.ai-tag { display: inline-flex; align-items: center; gap: 6px; margin: 14px 0 0;
+  font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; font-weight: 500; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--blue-text); background: var(--blue-soft);
+  border: 1px solid rgba(47, 96, 144, 0.40); border-radius: 999px; padding: 5px 11px; }
+.ai-tag .ai-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
 .how { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin: 6px 0; }
 .how-title { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
 .how-step { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 13.5px; }
@@ -369,6 +403,7 @@ button:disabled { opacity: 0.45; }
   font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; color: var(--text); line-height: 1.8; word-break: break-word; }
 .contact svg { vertical-align: -2px; margin-right: 4px; color: var(--accent); }
 .contact .sep { color: var(--faint); font-style: normal; margin: 0 5px; }
+.apply-safety { margin: 12px 2px 2px; font-size: 11px; line-height: 1.45; color: var(--muted); text-align: center; }
 
 /* ---------- toast & loader ---------- */
 .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); max-width: calc(100% - 40px);
@@ -379,3 +414,46 @@ button:disabled { opacity: 0.45; }
 .spinner { width: 56px; height: 56px; border: 2px solid var(--border); border-top-color: var(--accent);
   border-radius: 50%; animation: cl-spin 1.1s linear infinite; }
 @keyframes cl-spin { to { transform: rotate(360deg); } }
+
+/* ============================================================
+   v2 RE-SKIN — "maritime institution" · Stage 1 (global skin)
+   Engineered look = hairline borders + 0px corners + structural
+   blue, NOT curves. Layered after the base rules so it governs
+   radii/blue across every existing component without rewriting
+   each one. Stages 2–4 (eyebrow H1 stacks, register strips,
+   chart exhibit, sheet detail) build on top.
+   ============================================================ */
+
+/* 1 · Tighten radii to a small, precise value (not knife-edge 0, not v1's soft
+   10–14px) — engineered but not harsh. */
+.card, .ghost, .primary, .seg, .seg button, .chip, .vchip, input, textarea,
+.wstats, .dir-card, .how, .paywall, .directions, .dir, .badge, .lang,
+.lang button, .pstat, .source-tag, .why, .contact, .cert-hint, .hint,
+.banner-btn, .pill, .sort-sel, .actions .src, .actions .apply,
+.actions .save-btn, .ws-links a, .websearch, .sal-row,
+.toast, .sheet-card, .iconbtn { border-radius: 6px; }
+.sheet-card { border-radius: 10px 10px 0 0; }
+/* bars keep soft pill ends for a touch of life */
+.sal-bar, .sal-bar i, .ws-bar-t, .ws-bar-t i { border-radius: 999px; }
+
+/* keep deliberate curves (visual punctuation only) */
+.lock-pill { border-radius: 999px; }
+.prof-avatar, .spinner { border-radius: 50%; }
+.how-step .n { border-radius: 999px; }
+
+/* 2 · Structural blue — the institutional secondary. */
+.sheet-card { background: var(--bg-2); border-top: 1px solid var(--blue); }
+.grabber { background: var(--blue); }
+.seg, .wstats { background: var(--bg-2); }
+.chip.on, .seg button.on, .actions .apply, .primary { /* brass CTAs unchanged */ }
+
+/* 3 · Faint engraved "chart-paper" grid — tiles at a fixed 28px pitch so it
+   never blows up on wide screens, and stays a whisper so it never competes
+   with content (WCAG AA preserved). The compass identity lives in header + hero. */
+:root { --grid: rgba(47, 96, 144, 0.05); }
+.theme-light { --grid: rgba(30, 78, 122, 0.05); }
+body { background-image:
+  repeating-linear-gradient(0deg,  var(--grid) 0 1px, transparent 1px 28px),
+  repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 28px); }
+.topbar { position: relative; z-index: 2; }
+#app { position: relative; z-index: 1; }

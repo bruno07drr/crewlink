@@ -397,6 +397,25 @@ export function isRelevantShoreJob(text) {
   return isMaritimeContext(text) || extractShoreFamily(text).length > 0;
 }
 
+// Fake-credential / "buy documents" scams that masquerade as job posts (sell a COC,
+// diploma, seaman's book, guaranteed job for a fee). We are an aggregator and must
+// never surface these. Conservative seller-phrasing patterns, EN + RU + UK, so a
+// genuine posting is not dropped.
+const SCAM_PATTERNS = [
+  /\b(fake|forged|novelty|counterfeit)\s+(maritime\s+)?(certificate|certificates|credential|credentials|coc|cdc|diploma|diplomas|document|documents|passport|licen[sc]e|seaman'?s?\s*book)/i,
+  /\b(buy|sell|selling|order|purchase|obtain|get)\b[^.\n]{0,40}\b(coc|cdc|certificate of competency|stcw\s*certificate|seaman'?s?\s*book|flag\s*state\s*document|diploma)\b/i,
+  /\bcertificates?\b[^.\n]{0,20}\b(for\s*sale|without\s*(an?\s*)?exam|no\s*exam)\b/i,
+  /\bguarante\w+\b[^.\n]{0,25}\b(job|employment|placement|visa)\b[^.\n]{0,25}(fee|payment|\bpay\b|deposit|\$|€|usd|eur)/i,
+  /(куп(и|ить|лю|им)|прода(ж|ю|ём|ем|м)|оформ(им|ление|ля)|изготов(им|ление|ля))[^.\n]{0,40}(сертификат|диплом|удостоверен|паспорт\s*моряка|мореходн|stcw)/i,
+  /без\s*(сдачи\s*)?экзамен/i,
+  /гаранти\w+[^.\n]{0,25}(трудоустройств|работ)[^.\n]{0,15}за\s*(деньг|оплат|плат)/i,
+  /(куп(и|ити)|прода\w+|оформ\w+)[^.\n]{0,40}(сертифікат|диплом|посвідчен|паспорт\s*моряка)/i,
+];
+export function looksLikeScam(text) {
+  const t = String(text || '');
+  return SCAM_PATTERNS.some((re) => re.test(t));
+}
+
 export function extractSalary(text) {
   const t = text || '';
   let max = 0;

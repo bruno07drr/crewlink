@@ -250,6 +250,7 @@ function cardOf(v, uid, { locked = false, profile = null } = {}) {
   const ranks = JSON.parse(v.ranks || '[]').map((id) => RANK_LABEL[id] || id);
   const parsed = parseTitle(v.title);
   const title = v.kind === 'shore' ? parsed.title : ranks.join(', ') || parsed.title;
+  const c = extractContacts(v.raw_text);
   return {
     id: v.id,
     locked,
@@ -263,6 +264,7 @@ function cardOf(v, uid, { locked = false, profile = null } = {}) {
     source: parsed.company, // the hiring agency, or null — never the aggregated board
     posted: v.posted_at ? String(v.posted_at).slice(0, 10) : null,
     matched: profile ? matchedCriteria(v, profile) : [],
+    hasContact: !!(c.email || c.telegram), // direct recruiter contact in the posting (vs. apply-on-site)
     url: locked ? null : v.url,
   };
 }
