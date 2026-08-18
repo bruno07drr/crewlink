@@ -1,9 +1,18 @@
-# ⚓️ CrewLink — Telegram job bot for seafarers
+# ⚓️ CrewLink — a job platform for seafarers, inside Telegram
 
-Aggregates maritime vacancies from crewing RSS feeds and public Telegram
-channels, extracts **rank / vessel type / salary** from each posting, and pushes
-matching jobs to seafarers — always with a **direct link to the source**.
+**Live:** [@CrewLink_bot](https://t.me/CrewLink_bot) · [crewlink.bluewave-labs.com](https://crewlink.bluewave-labs.com) · vacancy channel [@crewlink_jobs](https://t.me/crewlink_jobs)
 
+Aggregates maritime vacancies from 25+ sources (crewing RSS boards, public
+Telegram channels, the Adzuna API), lets a seafarer upload a free-text CV that
+**Claude parses into a structured profile**, and matches people to jobs both at
+sea and ashore — always with a **direct link to the original posting**.
+
+This branch is the original self-hostable Node.js version. Production runs a
+serverless port of this codebase on **Cloudflare Workers + D1** (one Worker
+serving the Mini App, the JSON API, the bot webhook and a cron trigger).
+
+- 📄 CV upload → AI parsing (Anthropic Claude) → structured profile, with a
+  heuristic fallback so everything works without an API key
 - 🌐 Trilingual UI: Ukrainian / English / Russian
 - 🎯 Profile-based matching (rank + vessel type + min salary)
 - 🔔 Auto-alerts on new matching vacancies

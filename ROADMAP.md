@@ -1,8 +1,6 @@
 # CrewLink — Roadmap & parked ideas
 
-> Note for any future session/chat working on CrewLink.
-> Items here are **deliberately NOT implemented yet**. Do not build them unless
-> Denys explicitly asks. They are recorded so the idea is not lost.
+> Ideas that are deliberately parked, recorded here so they are not lost.
 
 ---
 
@@ -18,7 +16,7 @@ already sitting in `data/crewlink.db` into a picture of the business.
 ### Why
 CrewLink continuously generates exactly the kind of data BI is for (signups, CV
 uploads, matches, applications, Stars payments). Right now it's dead weight in
-SQLite. A dashboard gives Denys (founder) visibility and could later become a
+SQLite. A dashboard gives the founder visibility and could later become a
 paid feature for employers/crewing agencies.
 
 ### What to track
